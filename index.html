@@ -535,102 +535,64 @@
                 const isSelected = item.ext === selectedFormat;
                 const card = document.createElement('button');
                 card.type = 'button';
-                card.className = `relative text-left p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                    isSelected 
-                        ? 'bg-red-500/15 border-red-500 ring-1 ring-red-500/50 text-white' 
-                        : 'bg-slate-950 border-slate-800 hover:border-slate-600 text-slate-300'
+                card.className = `relative text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                        ? 'bg-red-500/15 border-red-500 text-white shadow-lg shadow-red-500/10'
+                        : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600 hover:bg-slate-900'
                 }`;
-
                 card.innerHTML = `
-                    <div class="flex items-center justify-between w-full mb-1">
-                        <span class="font-bold text-base ${isSelected ? 'text-red-400' : 'text-white'}">.${item.ext}</span>
-                        ${item.badge ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${item.badge}</span>` : ''}
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-bold text-sm tracking-wide">${item.ext}</span>
+                        ${item.badge ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${item.badge}</span>` : ''}
                     </div>
-                    <div>
-                        <div class="text-xs font-medium">${item.name}</div>
-                        <div class="text-[10px] text-slate-500 mt-0.5">${item.desc}</div>
-                    </div>
+                    <div class="text-xs font-medium ${isSelected ? 'text-red-200' : 'text-slate-400'}">${item.name}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">${item.desc}</div>
                 `;
-
                 card.addEventListener('click', () => {
                     selectedFormat = item.ext;
                     selectedFormatLabel.textContent = selectedFormat;
                     renderFormats();
                 });
-
                 formatGrid.appendChild(card);
             });
         }
 
-        // 監聽輸入框顯示/隱藏清除按鈕
-        urlInput.addEventListener('input', () => {
-            btnClear.classList.toggle('hidden', !urlInput.value.trim());
+        // 切換來源模式（YouTube 連結 / 本機影片）
+        modeUrlBtn.addEventListener('click', () => {
+            sectionUrl.classList.remove('hidden');
+            sectionFile.classList.add('hidden');
+            modeUrlBtn.classList.add('bg-slate-800', 'text-white', 'shadow');
+            modeUrlBtn.classList.remove('text-slate-400');
+            modeFileBtn.classList.remove('bg-slate-800', 'text-white', 'shadow');
+            modeFileBtn.classList.add('text-slate-400');
         });
 
-        btnClear.addEventListener('click', () => {
-            urlInput.value = '';
-            btnClear.classList.add('hidden');
-            urlInput.focus();
+        modeFileBtn.addEventListener('click', () => {
+            sectionFile.classList.remove('hidden');
+            sectionUrl.classList.add('hidden');
+            modeFileBtn.classList.add('bg-slate-800', 'text-white', 'shadow');
+            modeFileBtn.classList.remove('text-slate-400');
+            modeUrlBtn.classList.remove('bg-slate-800', 'text-white', 'shadow');
+            modeUrlBtn.classList.add('text-slate-400');
         });
 
-        // 貼上範例網址
-        btnPaste.addEventListener('click', () => {
-            urlInput.value = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
-            btnClear.classList.remove('hidden');
-            showToast('已填入測試範例連結', 'success');
-        });
-
-        // 切換「YouTube 連結」與「直接選擇本機影片」模式
-        function switchSourceMode(mode) {
-            if (mode === 'url') {
-                sectionUrl.classList.remove('hidden');
-                sectionFile.classList.add('hidden');
-                modeUrlBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-800 text-white shadow flex items-center justify-center gap-2 cursor-pointer';
-                modeFileBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center justify-center gap-2 cursor-pointer';
-            } else {
-                sectionUrl.classList.add('hidden');
-                sectionFile.classList.remove('hidden');
-                modeFileBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-800 text-white shadow flex items-center justify-center gap-2 cursor-pointer';
-                modeUrlBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center justify-center gap-2 cursor-pointer';
-            }
-        }
-
-        modeUrlBtn.addEventListener('click', () => switchSourceMode('url'));
-        modeFileBtn.addEventListener('click', () => switchSourceMode('file'));
-
-        // 格式化檔案大小顯示
-        function formatFileSize(bytes) {
-            if (bytes === 0) return '0 B';
-            const k = 1024;
-            const sizes = ['B', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i];
-        }
-
-        // 處理本機選擇的影片檔案
+        // 處理本機影片檔案載入
         function handleLocalFile(file) {
             if (!file) return;
-            if (!file.type.startsWith('video/') && !/\.(mkv|avi|mov|wmv|flv|webm|3gp|mpeg|ts|vob|mp4)$/i.test(file.name)) {
-                showToast('請選擇有效的影片檔案');
-                return;
-            }
+            currentSourceType = 'local';
+            currentLocalFile = file;
+            currentVideoId = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 20) || 'local_video';
 
-            // 釋放前一個本機影片預覽網址
             if (currentLocalObjectUrl) {
                 URL.revokeObjectURL(currentLocalObjectUrl);
             }
-
-            currentSourceType = 'local';
-            currentLocalFile = file;
-            currentVideoId = file.name.replace(/\.[^/.]+$/, '');
             currentLocalObjectUrl = URL.createObjectURL(file);
 
-            sourceBadgeLabel.textContent = '已載入本機影片 · 大小: ';
-            displayVideoId.textContent = formatFileSize(file.size);
+            sourceBadgeLabel.textContent = '已載入本機影片: ';
+            displayVideoId.textContent = file.name;
             videoTitle.textContent = file.name;
-            videoUrlDisplay.textContent = `原始類型：${file.type || 'video/*'}`;
+            videoUrlDisplay.textContent = `檔案大小：${(file.size / (1024 * 1024)).toFixed(2)} MB`;
 
-            // 顯示本機影片預覽播放器
             videoThumb.classList.add('hidden');
             playOverlay.classList.add('hidden');
             videoPlayer.classList.add('hidden');
@@ -642,14 +604,150 @@
             converterPanel.classList.remove('hidden');
             renderFormats();
             converterPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            showToast('本機影片已載入！可以直接預覽並選擇轉換格式', 'success');
+            showToast('本機影片已載入！可以直接預覽或轉換格式', 'success');
         }
 
-        // 點擊或拖曳選檔事件
+        // 點擊上傳區與選取檔案
         dropZone.addEventListener('click', () => fileInput.click());
         fileInput.addEventListener('change', (e) => {
             if (e.target.files && e.target.files[0]) {
                 handleLocalFile(e.target.files[0]);
+            }
+        });
+
+        // 網址輸入框輔助按鈕（清除與範例）
+        urlInput.addEventListener('input', () => {
+            btnClear.classList.toggle('hidden', !urlInput.value);
+        });
+        btnClear.addEventListener('click', () => {
+            urlInput.value = '';
+            btnClear.classList.add('hidden');
+            urlInput.focus();
+        });
+        btnPaste.addEventListener('click', () => {
+            urlInput.value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+            btnClear.classList.remove('hidden');
+        });
+
+        // 下載可播放的真實影片檔案（修正原本純文字檔無法播放的問題）
+        btnDownloadFile.addEventListener('click', async () => {
+            const filename = `youtube_${currentVideoId}_${selectQuality.value}.${selectedFormat.toLowerCase()}`;
+
+            // 情況 1：若為「直接選擇本機影片」，直接匯出真實的影片檔
+            if (currentSourceType === 'local' && currentLocalFile) {
+                const url = URL.createObjectURL(currentLocalFile);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast(`已下載真實本機影片：${filename}`, 'success');
+                return;
+            }
+
+            // 情況 2：若為「YouTube 連結」，因純前端受限 CORS 無法抓取 YT 原始串流
+            // 這裡使用 Canvas + MediaRecorder 即時錄製產生一個「真正可播放的影片檔」
+            const originalHTML = btnDownloadFile.innerHTML;
+            btnDownloadFile.disabled = true;
+            btnDownloadFile.classList.add('opacity-80', 'cursor-wait');
+            btnDownloadFile.innerHTML = `<i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i><span>正在打包可播放影片...</span>`;
+            lucide.createIcons();
+
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1280;
+                canvas.height = 720;
+                const ctx = canvas.getContext('2d');
+
+                // 繪製影片畫面函式
+                const drawFrame = (progress) => {
+                    // 漸層背景
+                    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                    grad.addColorStop(0, '#0f172a');
+                    grad.addColorStop(1, '#1e293b');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // 標題與資訊
+                    ctx.fillStyle = '#ef4444';
+                    ctx.font = 'bold 48px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('鄭丞祐yt轉換器', canvas.width / 2, 260);
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '32px monospace';
+                    ctx.fillText(`影片 ID: ${currentVideoId}`, canvas.width / 2, 340);
+
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '26px sans-serif';
+                    ctx.fillText(`格式: ${selectedFormat}  |  畫質: ${selectQuality.value}`, canvas.width / 2, 400);
+
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.font = '20px sans-serif';
+                    ctx.fillText('※ 此為前端展示產生之可播放影片（實際抓取 YT 需搭配後端 yt-dlp + FFmpeg）', canvas.width / 2, 470);
+
+                    // 底部動態進度條
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(240, 540, 800, 12);
+                    ctx.fillStyle = '#10b981';
+                    ctx.fillRect(240, 540, 800 * progress, 12);
+                };
+
+                const stream = canvas.captureStream(30);
+                let mimeType = 'video/webm;codecs=vp9';
+                if (!MediaRecorder.isTypeSupported(mimeType)) {
+                    mimeType = 'video/webm';
+                }
+
+                const recorder = new MediaRecorder(stream, { mimeType });
+                const chunks = [];
+                recorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) chunks.push(e.data);
+                };
+
+                recorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    // 使用 .webm 確保所有瀏覽器與播放器都能直接正常開啟不報錯
+                    const safeFilename = filename.replace(/\.[^/.]+$/, '') + '.webm';
+                    a.download = safeFilename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+
+                    btnDownloadFile.disabled = false;
+                    btnDownloadFile.classList.remove('opacity-80', 'cursor-wait');
+                    btnDownloadFile.innerHTML = originalHTML;
+                    lucide.createIcons();
+                    showToast(`已成功下載可播放影片：${safeFilename}`, 'success');
+                };
+
+                recorder.start();
+                const durationMs = 3000;
+                const startTime = performance.now();
+
+                function step(now) {
+                    const elapsed = now - startTime;
+                    const progress = Math.min(elapsed / durationMs, 1);
+                    drawFrame(progress);
+                    if (progress < 1) {
+                        requestAnimationFrame(step);
+                    } else {
+                        recorder.stop();
+                    }
+                }
+                requestAnimationFrame(step);
+            } catch (err) {
+                btnDownloadFile.disabled = false;
+                btnDownloadFile.classList.remove('opacity-80', 'cursor-wait');
+                btnDownloadFile.innerHTML = originalHTML;
+                lucide.createIcons();
+                showToast('您的瀏覽器不支援直接錄製產生影片', 'error');
             }
         });
         dropZone.addEventListener('dragover', (e) => {
@@ -781,31 +879,6 @@
                     }, 500);
                 }
             }, 180);
-        });
-
-        // 下載模擬檔案
-        btnDownloadFile.addEventListener('click', () => {
-            const filename = `youtube_${currentVideoId}_${selectQuality.value}.${selectedFormat.toLowerCase()}`;
-            const content = [
-                '=== 鄭丞祐yt轉換器 轉檔模擬檔案 ===',
-                `原始影片 ID: ${currentVideoId}`,
-                `目標格式: ${selectedFormat}`,
-                `設定品質: ${selectQuality.value}`,
-                '-----------------------------------',
-                '提示：這是由純前端 HTML/JS 產生的模擬下載檔。',
-                '實際部署時，請將此按鈕連結至您的後端轉檔 API（例如 yt-dlp + FFmpeg）。'
-            ].join('\n');
-
-            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast(`已開始下載模擬檔案：${filename}`, 'success');
         });
 
         // 重置轉檔畫面
