@@ -1,623 +1,831 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>文青風假日、Google Earth 3D 視角與毫秒倒數</title>
+    <title>鄭丞祐yt轉換器 - 萬用影片格式轉換工具</title>
+    <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入 Three.js 用於 3D 擬真 Google Earth 衛星地球與太陽互動模擬 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Noto+Serif+TC:wght@300;400;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Noto Serif TC', serif;
-            background-color: #060708;
-            color: #e5e5e0;
-        }
-        .font-serif-title {
-            font-family: 'Cinzel', 'Noto Serif TC', serif;
-        }
-        .font-mono-num {
-            font-family: 'JetBrains Mono', monospace;
-        }
-        .aspect-16-9-container {
-            width: 100%;
-            max-width: 1400px;
-            aspect-ratio: 16 / 9;
-        }
-        @media (max-height: 850px) {
-            .aspect-16-9-container {
-                aspect-ratio: auto;
-                min-height: auto;
+    <!-- 引入 Google Fonts (Inter & Noto Sans TC) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
             }
         }
-        .circular-progress {
-            transform: rotate(-90deg);
-            transform-origin: 50% 50%;
+    </script>
+    <style>
+        /* 自訂捲軸樣式 */
+        ::-webkit-scrollbar {
+            width: 8px;
         }
-        .glass-panel {
-            background: rgba(12, 14, 17, 0.92);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
         }
-        .glass-box {
-            background: rgba(22, 25, 30, 0.75);
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
         }
-        #earth-canvas-container {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 0;
-            opacity: 0.35;
-            border-radius: 1.5rem;
-            overflow: hidden;
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* 進度條條紋動畫 */
+        .progress-stripes {
+            background-image: linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.15) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.15) 50%,
+                rgba(255, 255, 255, 0.15) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 1rem 1rem;
+            animation: move-stripes 1s linear infinite;
+        }
+        @keyframes move-stripes {
+            0% { background-position: 0 0; }
+            100% { background-position: 1rem 0; }
         }
     </style>
 </head>
-<body class="min-h-screen bg-[#060708] text-[#e5e5e0] flex items-center justify-center p-2 sm:p-4 md:p-6 selection:bg-[#d4a373] selection:text-black">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-red-500/30 selection:text-red-200">
 
-    <!-- 16:9 黃金比例主容器 -->
-    <div class="aspect-16-9-container glass-panel rounded-3xl p-4 sm:p-5 md:p-6 flex flex-col justify-between shadow-2xl relative overflow-hidden border border-white/10">
+    <!-- 頂部導覽列 -->
+    <header class="border-b border-slate-800/80 bg-slate-900/50 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-lg shadow-red-500/20">
+                    <i data-lucide="play-circle" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight leading-none">鄭丞祐yt轉換器 <span class="text-red-500 text-xs font-semibold uppercase px-1.5 py-0.5 bg-red-500/10 rounded-md ml-1">Pro</span></h1>
+                    <p class="text-[11px] text-slate-400 mt-0.5">全格式影片與音訊轉換工具</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-slate-400">
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700/50">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    純前端介面展示版
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
         
-        <!-- 背景 Google Earth 3D 衛星地球互動畫布 -->
-        <div id="earth-canvas-container"></div>
+        <!-- 標題與簡介 -->
+        <div class="text-center mb-8 sm:mb-10">
+            <h2 class="text-3xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent mb-3">
+                將 YouTube 轉換為任何影片格式
+            </h2>
+            <p class="text-slate-400 text-sm sm:text-base max-w-xl mx-auto">
+                支援 MP4、MKV、AVI、MOV、WebM、WMV、FLV、3GP 等所有主流影片格式，以及最高 4K 畫質輸出選項。
+            </p>
+        </div>
 
-        <!-- 頂部文青風標題列 -->
-        <header class="flex items-center justify-between border-b border-white/10 pb-3 z-10">
-            <div>
-                <h1 class="text-lg sm:text-xl md:text-2xl font-serif-title font-normal tracking-widest text-[#f0efe9]">
-                    時 光 靜 好 • 台灣國定假日與 3D 衛星地球
-                </h1>
-                <p class="text-[10px] sm:text-xs text-[#a0a098] tracking-widest mt-0.5">GOOGLE EARTH SATELLITE VIEW • REALTIME MS COUNTDOWN</p>
+        <!-- 網址輸入卡片 -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl shadow-black/40 mb-6">
+            <!-- 來源模式切換 -->
+            <div class="flex p-1 bg-slate-950 rounded-xl border border-slate-800 mb-5">
+                <button id="mode-url" type="button" class="flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-800 text-white shadow flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="link-2" class="w-4 h-4 text-red-400"></i>
+                    <span>使用 YouTube 連結</span>
+                </button>
+                <button id="mode-file" type="button" class="flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                    <span>直接選擇本機影片</span>
+                </button>
             </div>
-            <div class="text-right">
-                <div id="current-time" class="text-base sm:text-lg md:text-xl font-mono-num font-light text-[#f0efe9] tracking-wider">
-                    00:00:00
-                </div>
-                <div id="current-date" class="text-[10px] sm:text-xs text-[#a0a098] tracking-wider">
-                    ---- . -- . --
-                </div>
-            </div>
-        </header>
 
-        <!-- 五個獨立文青風精緻框框 (1行5列，完美適應 16:9) -->
-        <main class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 my-auto py-2 z-10">
+            <!-- 模式一：YouTube 連結輸入 -->
+            <div id="section-url">
+                <label for="yt-url" class="block text-xs font-medium text-slate-400 mb-2 uppercase tracking-wider">貼上 YouTube 影片連結</label>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="link-2" class="w-5 h-5 text-slate-500"></i>
+                        </div>
+                        <input 
+                            type="text" 
+                            id="yt-url" 
+                            placeholder="例如：https://www.youtube.com/watch?v=dQw4w9WgXcQ" 
+                            class="w-full pl-11 pr-20 py-3.5 bg-slate-950 border border-slate-700/80 rounded-xl text-sm sm:text-base text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500 transition-all"
+                        >
+                        <button 
+                            id="btn-clear" 
+                            class="hidden absolute inset-y-0 right-12 px-2 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                            title="清除網址"
+                        >
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                        <button 
+                            id="btn-paste" 
+                            class="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-medium text-slate-400 hover:text-white transition-colors"
+                            title="貼上範例網址"
+                        >
+                            範例
+                        </button>
+                    </div>
+                    <button 
+                        id="btn-fetch" 
+                        class="px-6 py-3.5 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-semibold rounded-xl shadow-lg shadow-red-600/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+                    >
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                        <span>解析影片</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 模式二：直接選擇本機影片 -->
+            <div id="section-file" class="hidden">
+                <label class="block text-xs font-medium text-slate-400 mb-2 uppercase tracking-wider">從裝置選擇或拖曳影片檔案</label>
+                <div 
+                    id="drop-zone" 
+                    class="border-2 border-dashed border-slate-700 hover:border-red-500/70 bg-slate-950/60 hover:bg-slate-950 rounded-xl p-6 sm:p-8 text-center transition-all cursor-pointer group"
+                >
+                    <input type="file" id="file-input" accept="video/*,.mkv,.avi,.mov,.wmv,.flv,.webm,.3gp,.mpeg,.ts,.vob" class="hidden">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-800 group-hover:bg-red-500/20 text-slate-400 group-hover:text-red-400 flex items-center justify-center mx-auto mb-3 transition-colors">
+                        <i data-lucide="film" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-white mb-1">點擊這裡選擇影片檔案</p>
+                    <p class="text-xs text-slate-400">支援拖曳上傳 · 接受 MP4, MKV, AVI, MOV, WebM, WMV, FLV 等所有影片格式</p>
+                </div>
+            </div>
+
+            <!-- 技術限制提示小標籤 -->
+            <div class="mt-4 flex items-start gap-2.5 text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
+                <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-amber-400"></i>
+                <p class="leading-relaxed">
+                    <strong>系統提示：</strong> 您可以直接選擇<strong>本機影片</strong>或貼上 <strong>YouTube 連結</strong>進行預覽與格式轉換體驗。由於瀏覽器安全限制（CORS），純 HTML 網頁無法直接抓取 YouTube 原始串流進行真實轉檔；若需實際轉檔，需搭配後端伺服器（如 <code class="bg-black/30 px-1 py-0.5 rounded">yt-dlp</code> + <code class="bg-black/30 px-1 py-0.5 rounded">FFmpeg</code>）。
+                </p>
+            </div>
+        </div>
+
+        <!-- 影片資訊與格式設定區（解析後顯示） -->
+        <div id="converter-panel" class="hidden space-y-6 transition-all duration-300">
             
-            <!-- 框框 1: Google Earth 衛星太陽與地球視角 -->
-            <div class="glass-box rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between relative group hover:border-white/20 transition-all duration-500">
-                <div class="flex justify-between items-start mb-1">
-                    <div>
-                        <span class="text-[9px] uppercase tracking-widest text-[#3498db] block mb-0.5">Google Earth</span>
-                        <h2 class="text-sm font-serif-title text-[#f0efe9]">3D 衛星地球</h2>
-                    </div>
-                    <span id="sun-phase-tag" class="text-[10px] font-mono-num text-[#8c8c82]">白天</span>
-                </div>
-
-                <div class="flex flex-col items-center justify-center my-1">
-                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
-                        <svg class="w-full h-full" viewBox="0 0 100 60">
-                            <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3" stroke-dasharray="2 2" />
-                            <line x1="5" y1="50" x2="95" y2="50" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
-                            <circle id="sun-position-dot" cx="10" cy="50" r="4" fill="#3498db" stroke="#fff" stroke-width="1" />
-                        </svg>
-                        <div class="absolute bottom-0 text-center">
-                            <span id="sun-pct" class="text-xs font-mono-num font-medium text-[#f0efe9]">0.0%</span>
+            <!-- 影片預覽卡片 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
+                <div id="preview-container" class="relative w-full sm:w-72 aspect-video rounded-xl overflow-hidden bg-slate-950 shrink-0 border border-slate-800 group cursor-pointer" title="點擊直接預覽播放影片">
+                    <img 
+                        id="video-thumb" 
+                        src="" 
+                        alt="影片縮圖" 
+                        class="w-full h-full object-cover"
+                        onerror="this.src='https://placehold.co/640x360/0f172a/64748b?text=YouTube+Preview'"
+                    >
+                    <!-- 播放預覽覆蓋層 -->
+                    <div id="play-overlay" class="absolute inset-0 bg-black/40 group-hover:bg-black/25 transition-colors flex flex-col items-center justify-center gap-1.5">
+                        <div class="w-12 h-12 rounded-full bg-red-600/90 group-hover:bg-red-500 text-white flex items-center justify-center shadow-lg transition-transform group-hover:scale-110">
+                            <i data-lucide="play" class="w-6 h-6 fill-current ml-0.5"></i>
                         </div>
+                        <span class="text-xs font-medium text-white bg-black/70 px-2.5 py-0.5 rounded-full">點擊預覽影片</span>
                     </div>
+                    <!-- 內嵌播放器 (預設隱藏) -->
+                    <iframe 
+                        id="video-player" 
+                        class="hidden w-full h-full" 
+                        src="" 
+                        title="YouTube video player" 
+                        frameborder="0" 
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                        allowfullscreen>
+                    </iframe>
+                    <!-- 本機影片預覽播放器 (預設隱藏) -->
+                    <video 
+                        id="local-video-player" 
+                        class="hidden w-full h-full object-contain bg-black" 
+                        controls>
+                    </video>
                 </div>
-
-                <div class="space-y-1 text-[11px]">
-                    <div class="flex justify-between font-mono-num">
-                        <span class="text-[#8c8c82]">日出 / 日落</span>
-                        <span id="sunrise-sunset-time" class="text-[#f0efe9]">05:53 / 17:35</span>
+                <div class="flex-1 min-w-0 w-full">
+                    <div class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full mb-2">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                        <span id="source-badge-label">已成功解析影片 ID: </span><span id="display-video-id" class="font-mono"></span>
                     </div>
-                    <div class="flex justify-between font-mono-num">
-                        <span class="text-[#8c8c82]">晝夜剩餘</span>
-                        <span id="sun-time-left" class="text-[#3498db]">00h 00m</span>
+                    <h3 id="video-title" class="text-base sm:text-lg font-semibold text-white truncate mb-1">
+                        YouTube 影片已準備就緒
+                    </h3>
+                    <p id="video-url-display" class="text-xs text-slate-400 truncate mb-3"></p>
+                    <div class="flex flex-wrap gap-2 text-xs text-slate-300">
+                        <button id="btn-toggle-preview" type="button" class="px-3 py-1.5 bg-red-600/20 hover:bg-red-600/30 text-red-300 border border-red-500/30 rounded-lg font-medium transition-colors flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+                            <span>立即預覽播放</span>
+                        </button>
+                        <span class="px-2.5 py-1.5 bg-slate-800 rounded-lg border border-slate-700/60">支援音軌合併</span>
                     </div>
                 </div>
             </div>
 
-            <!-- 框框 2: 新竹市天氣與現在時間 -->
-            <div class="glass-box rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between relative group hover:border-white/20 transition-all duration-500">
-                <div class="flex justify-between items-start mb-1">
+            <!-- 格式選擇與進階設定 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <h3 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i data-lucide="file-video" class="w-5 h-5 text-red-500"></i>
+                        選擇輸出檔案格式
+                    </h3>
+                    <!-- 分類切換標籤 -->
+                    <div class="inline-flex p-1 bg-slate-950 rounded-xl border border-slate-800 self-start">
+                        <button class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all bg-slate-800 text-white shadow" data-category="video">
+                            所有影片格式 (12)
+                        </button>
+                        <button class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white" data-category="audio">
+                            純音訊格式 (6)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 格式網格 -->
+                <div id="format-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-6">
+                    <!-- 由 JavaScript 動態產生 -->
+                </div>
+
+                <!-- 進階畫質與設定 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-slate-800/80 mb-6">
                     <div>
-                        <span class="text-[9px] uppercase tracking-widest text-[#d4a373] block mb-0.5">Hsinchu Weather</span>
-                        <h2 class="text-sm font-serif-title text-[#f0efe9]">新竹市天氣</h2>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">解析度 / 音質</label>
+                        <select id="select-quality" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500/50">
+                            <option value="2160p">4K Ultra HD (2160p)</option>
+                            <option value="1440p">2K Quad HD (1440p)</option>
+                            <option value="1080p" selected>Full HD (1080p)</option>
+                            <option value="720p">HD (720p)</option>
+                            <option value="480p">SD (480p)</option>
+                            <option value="360p">流暢 (360p)</option>
+                        </select>
                     </div>
-                    <span id="weather-icon" class="text-lg text-[#d4a373]">🌡️</span>
-                </div>
-
-                <div class="flex flex-col items-center justify-center my-1 text-center">
-                    <div class="flex items-baseline gap-1 my-1">
-                        <span id="weather-temp" class="text-3xl sm:text-4xl font-mono-num font-light text-[#f0efe9]">--</span>
-                        <span class="text-sm text-[#a0a098]">°C</span>
-                    </div>
-                    <span id="weather-desc" class="text-[11px] text-[#8c8c82]">即時大氣氣溫</span>
-                </div>
-
-                <div class="space-y-1 text-[11px]">
-                    <div class="flex justify-between font-mono-num">
-                        <span class="text-[#8c8c82]">地區</span>
-                        <span class="text-[#f0efe9]">台灣新竹市</span>
-                    </div>
-                    <div class="flex justify-between font-mono-num">
-                        <span class="text-[#8c8c82]">更新狀態</span>
-                        <span class="text-[#d4a373]">聯網實時</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 框框 3: 今日剩餘小時進度表 -->
-            <div class="glass-box rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between relative group hover:border-white/20 transition-all duration-500">
-                <div class="flex justify-between items-start mb-1">
                     <div>
-                        <span class="text-[9px] uppercase tracking-widest text-[#e0a96d] block mb-0.5">Today Progress</span>
-                        <h2 class="text-sm font-serif-title text-[#f0efe9]">今日剩餘時間</h2>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">視訊編碼器 (Codec)</label>
+                        <select id="select-codec" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500/50">
+                            <option value="h264">H.264 (最高相容性)</option>
+                            <option value="h265">H.265 / HEVC (高壓縮比)</option>
+                            <option value="vp9">VP9 (網頁最佳化)</option>
+                            <option value="av1">AV1 (次世代高效能)</option>
+                        </select>
                     </div>
-                    <span class="text-[10px] font-mono-num text-[#8c8c82]">24H</span>
-                </div>
-
-                <div class="flex flex-col items-center justify-center my-1">
-                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
-                        <svg class="w-full h-full" viewBox="0 0 120 120">
-                            <circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,0.05)" stroke-width="6" fill="none" />
-                            <circle id="day-progress-ring" cx="60" cy="60" r="50" stroke="#e0a96d" stroke-width="6" fill="none"
-                                    stroke-dasharray="314.15" stroke-dashoffset="314.15" stroke-linecap="round" class="circular-progress transition-all duration-100" />
-                        </svg>
-                        <div class="absolute flex flex-col items-center justify-center text-center">
-                            <span id="day-pct" class="text-xs sm:text-sm font-mono-num font-medium text-[#f0efe9]">0.0%</span>
-                            <span class="text-[8px] text-[#8c8c82]">剩餘比例</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="space-y-1 text-[11px]">
-                    <div class="flex justify-between font-mono-num">
-                        <span class="text-[#8c8c82]">剩餘時間</span>
-                        <span id="day-hours-left" class="text-[#f0efe9]">00h 00m</span>
-                    </div>
-                    <div class="flex justify-between font-mono-num">
-                        <span class="text-[#8c8c82]">剩餘毫秒</span>
-                        <span id="day-ms" class="text-[#e0a96d]">0 ms</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 框框 4: 下一個國定假日 -->
-            <div class="glass-box rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between relative group hover:border-white/20 transition-all duration-500">
-                <div class="flex justify-between items-start mb-1">
                     <div>
-                        <span class="text-[9px] uppercase tracking-widest text-[#a3b18a] block mb-0.5">National Holiday</span>
-                        <h2 id="holiday-name" class="text-sm font-serif-title text-[#f0efe9]">計算中...</h2>
-                    </div>
-                    <span id="holiday-date" class="text-[10px] font-mono-num text-[#8c8c82]">--/--</span>
-                </div>
-
-                <div class="flex flex-col items-center justify-center my-1">
-                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
-                        <svg class="w-full h-full" viewBox="0 0 120 120">
-                            <circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,0.05)" stroke-width="6" fill="none" />
-                            <circle id="holiday-progress-ring" cx="60" cy="60" r="50" stroke="#a3b18a" stroke-width="6" fill="none"
-                                    stroke-dasharray="314.15" stroke-dashoffset="314.15" stroke-linecap="round" class="circular-progress transition-all duration-100" />
-                        </svg>
-                        <div class="absolute flex flex-col items-center justify-center text-center px-1">
-                            <span id="holiday-days-left" class="text-sm sm:text-base font-mono-num font-medium text-[#f0efe9]">0天</span>
-                            <span id="holiday-pct" class="text-[8px] text-[#8c8c82]">0.0%</span>
-                        </div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">影格率 (FPS)</label>
+                        <select id="select-fps" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500/50">
+                            <option value="auto">自動 (維持原始)</option>
+                            <option value="60">60 FPS (極致流暢)</option>
+                            <option value="30">30 FPS (標準)</option>
+                            <option value="24">24 FPS (電影感)</option>
+                        </select>
                     </div>
                 </div>
 
-                <div class="space-y-1 text-[11px]">
-                    <div class="flex justify-between font-mono-num">
-                        <span class="text-[#8c8c82]">精確倒數</span>
-                        <span id="holiday-time-str" class="text-[#f0efe9]">00:00:00.000</span>
+                <!-- 開始轉換按鈕與進度區 -->
+                <div id="action-area">
+                    <button 
+                        id="btn-convert" 
+                        class="w-full py-4 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold rounded-xl shadow-lg shadow-red-600/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2 text-base cursor-pointer"
+                    >
+                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                        <span>開始轉換為 <span id="selected-format-label" class="underline decoration-2 underline-offset-4">MP4</span></span>
+                    </button>
+                </div>
+
+                <!-- 轉檔進度條（轉換中顯示） -->
+                <div id="progress-area" class="hidden space-y-3 bg-slate-950 border border-slate-800 rounded-xl p-4">
+                    <div class="flex items-center justify-between text-sm">
+                        <span id="progress-status" class="font-medium text-white flex items-center gap-2">
+                            <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-red-500"></i>
+                            正在初始化轉換引擎...
+                        </span>
+                        <span id="progress-percent" class="font-mono font-bold text-red-400">0%</span>
                     </div>
-                    <div class="flex justify-between font-mono-num">
-                        <span class="text-[#8c8c82]">總剩餘毫秒</span>
-                        <span id="holiday-ms" class="text-[#a3b18a]">0 ms</span>
+                    <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-red-600 to-orange-500 progress-stripes rounded-full transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-slate-500 font-mono">
+                        <span id="progress-detail">分析串流軌道...</span>
+                        <span>預估剩餘時間: <span id="progress-eta">--</span></span>
                     </div>
                 </div>
-            </div>
 
-            <!-- 框框 5: 下一個週末假日 -->
-            <div class="glass-box rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between relative group hover:border-white/20 transition-all duration-500">
-                <div class="flex justify-between items-start mb-1">
+                <!-- 轉換完成下載區 -->
+                <div id="download-area" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-5 text-center space-y-4">
+                    <div class="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+                        <i data-lucide="check" class="w-6 h-6"></i>
+                    </div>
                     <div>
-                        <span class="text-[9px] uppercase tracking-widest text-[#f39c12] block mb-0.5">Weekend Off</span>
-                        <h2 id="weekend-name" class="text-sm font-serif-title text-[#f0efe9]">週末假期</h2>
+                        <h4 class="text-lg font-bold text-white">轉換完成！</h4>
+                        <p id="download-filename" class="text-xs text-emerald-300/90 font-mono mt-1"></p>
                     </div>
-                    <span id="weekend-date" class="text-[10px] font-mono-num text-[#8c8c82]">週六</span>
+                    <div class="flex flex-col gap-3 items-center w-full max-w-md mx-auto">
+                        <button 
+                            id="btn-download-file" 
+                            class="w-full py-5 px-8 bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xl rounded-2xl shadow-2xl shadow-emerald-500/40 ring-4 ring-emerald-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-3 cursor-pointer"
+                        >
+                            <i data-lucide="download" class="w-7 h-7 stroke-[2.5]"></i>
+                            <span>立即下載檔案</span>
+                        </button>
+                        <button 
+                            id="btn-reset" 
+                            class="w-full sm:w-auto px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span>轉換其他格式</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex flex-col items-center justify-center my-1">
-                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
-                        <svg class="w-full h-full" viewBox="0 0 120 120">
-                            <circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,0.05)" stroke-width="6" fill="none" />
-                            <circle id="weekend-progress-ring" cx="60" cy="60" r="50" stroke="#f39c12" stroke-width="6" fill="none"
-                                    stroke-dasharray="314.15" stroke-dashoffset="314.15" stroke-linecap="round" class="circular-progress transition-all duration-100" />
-                        </svg>
-                        <div class="absolute flex flex-col items-center justify-center text-center px-1">
-                            <span id="weekend-days-left" class="text-sm sm:text-base font-mono-num font-medium text-[#f0efe9]">0天</span>
-                            <span id="weekend-pct" class="text-[8px] text-[#8c8c82]">0.0%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="space-y-1 text-[11px]">
-                    <div class="flex justify-between font-mono-num">
-                        <span class="text-[#8c8c82]">精確倒數</span>
-                        <span id="weekend-time-str" class="text-[#f0efe9]">00:00:00.000</span>
-                    </div>
-                    <div class="flex justify-between font-mono-num">
-                        <span class="text-[#8c8c82]">總剩餘毫秒</span>
-                        <span id="weekend-ms" class="text-[#f39c12]">0 ms</span>
-                    </div>
-                </div>
             </div>
+        </div>
 
-        </main>
+        <!-- 支援格式說明區 -->
+        <section class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5">
+                <div class="w-9 h-9 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center mb-3">
+                    <i data-lucide="film" class="w-5 h-5"></i>
+                </div>
+                <h4 class="font-semibold text-white text-sm mb-1">全格式影片支援</h4>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    完整涵蓋 MP4, MKV, AVI, MOV, WMV, FLV, WebM, 3GP, MPEG, TS, VOB 及 GIF 動圖轉換。
+                </p>
+            </div>
+            <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5">
+                <div class="w-9 h-9 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center mb-3">
+                    <i data-lucide="music" class="w-5 h-5"></i>
+                </div>
+                <h4 class="font-semibold text-white text-sm mb-1">無損音訊擷取</h4>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    支援將影片一鍵擷取為 MP3, FLAC, WAV, AAC, M4A 與 OGG 格式，保留最佳音質。
+                </p>
+            </div>
+            <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5">
+                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-3">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <h4 class="font-semibold text-white text-sm mb-1">隱私與安全設計</h4>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    本頁面無廣告、無追蹤碼，所有介面操作皆在您的本機瀏覽器中即時完成。
+                </p>
+            </div>
+        </section>
 
-        <!-- 頁尾詩意說明 -->
-        <footer class="flex items-center justify-between border-t border-white/10 pt-2 text-[10px] text-[#8c8c82] z-10">
-            <p class="italic font-serif-title">"Time is the wisest counselor of all."</p>
-            <p class="font-mono-num">HSINCHU, TAIWAN • GOOGLE EARTH SATELLITE 3D</p>
-        </footer>
+    </main>
 
+    <!-- 頁尾 -->
+    <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
+        <p>© 2026 鄭丞祐yt轉換器. 僅供介面開發與學習展示用途，請尊重創作者著作權。</p>
+    </footer>
+
+    <!-- 自訂訊息提示框 (取代 alert) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden">
+        <div class="bg-slate-800 border border-slate-700 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm">
+            <i id="toast-icon" data-lucide="alert-circle" class="w-4 h-4 text-red-400"></i>
+            <span id="toast-msg"></span>
+        </div>
     </div>
 
     <script>
-        // 台灣完整國定假日與紀念日清單
-        const taiwanHolidays = [
-            { name: "元旦", date: "2026-01-01", desc: "開國紀念日" },
-            { name: "農曆春節", date: "2026-02-16", desc: "農曆新年除夕" },
-            { name: "和平紀念日", date: "2026-02-28", desc: "二二八和平紀念日" },
-            { name: "兒童節 / 清明節", date: "2026-04-04", desc: "民族掃墓節與兒童節" },
-            { name: "勞動節", date: "2026-05-01", desc: "勞工專屬節日" },
-            { name: "端午節", date: "2026-06-19", desc: "端午佳節" },
-            { name: "中秋節", date: "2026-09-25", desc: "中秋賞月" },
-            { name: "教師節", date: "2026-09-28", desc: "孔子誕辰紀念日" },
-            { name: "國慶日", date: "2026-10-10", desc: "雙十國慶" },
-            { name: "台灣光復節", date: "2026-10-25", desc: "台灣光復紀念日" },
-            { name: "行憲紀念日", date: "2026-12-25", desc: "行憲紀念日" },
-            { name: "元旦", date: "2027-01-01", desc: "中華民國開國紀念日" },
-            { name: "農曆春節", date: "2027-02-05", desc: "農曆除夕" },
-            { name: "和平紀念日", date: "2027-02-28", desc: "二二八和平紀念日" },
-            { name: "兒童節 / 清明節", date: "2027-04-04", desc: "兒童節與清明掃墓" },
-            { name: "勞動節", date: "2027-05-01", desc: "勞動節" },
-            { name: "端午節", date: "2027-06-09", desc: "端午佳節" },
-            { name: "中秋節", date: "2027-09-15", desc: "中秋團聚" },
-            { name: "教師節", date: "2027-09-28", desc: "教師節" },
-            { name: "國慶日", date: "2027-10-10", desc: "雙十國慶日" },
-            { name: "台灣光復節", date: "2027-10-25", desc: "台灣光復紀念日" },
-            { name: "行憲紀念日", date: "2027-12-25", desc: "行憲紀念日" },
-            { name: "元旦", date: "2028-01-01", desc: "開國紀念日" }
-        ];
+        // 初始化 Lucide 圖示
+        lucide.createIcons();
 
-        let cachedSunrise = "05:53";
-        let cachedSunset = "17:35";
-
-        async function fetchHsinchuWeather() {
-            try {
-                const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=24.81&longitude=120.97&current_weather=true&daily=sunrise,sunset&timezone=Asia%2FTaipei");
-                const data = await res.json();
-                if (data && data.current_weather) {
-                    const temp = Math.round(data.current_weather.temperature);
-                    const code = data.current_weather.weathercode;
-                    document.getElementById('weather-temp').textContent = temp;
-                    document.getElementById('weather-icon').textContent = getWeatherEmoji(code);
-                }
-                if (data && data.daily && data.daily.sunrise && data.daily.sunset) {
-                    const srDate = new Date(data.daily.sunrise[0]);
-                    const ssDate = new Date(data.daily.sunset[0]);
-                    cachedSunrise = `${String(srDate.getHours()).padStart(2, '0')}:${String(srDate.getMinutes()).padStart(2, '0')}`;
-                    cachedSunset = `${String(ssDate.getHours()).padStart(2, '0')}:${String(ssDate.getMinutes()).padStart(2, '0')}`;
-                }
-            } catch (err) {
-                console.log("Weather API fallback:", err);
-                document.getElementById('weather-temp').textContent = "23";
-            }
-        }
-
-        function getWeatherEmoji(code) {
-            if (code === 0) return "☀️";
-            if (code >= 1 && code <= 3) return "⛅";
-            if (code >= 45 && code <= 48) return "🌫️";
-            if (code >= 51 && code <= 67) return "🌧️";
-            if (code >= 80 && code <= 82) return "🌦️";
-            return "🌤️";
-        }
-
-        function getNextWeekend(now) {
-            const day = now.getDay();
-            let daysUntilSat = (6 - day + 7) % 7;
-            const target = new Date(now);
-            if (daysUntilSat === 0 && (now.getHours() > 0 || now.getMinutes() > 0 || now.getSeconds() > 0)) {
-                daysUntilSat = 7;
-            }
-            target.setDate(now.getDate() + daysUntilSat);
-            target.setHours(0, 0, 0, 0);
-            return {
-                name: "週六週末",
-                dateStr: target.toLocaleDateString('zh-TW', { month: '2-digit', day: '2-digit' }),
-                targetDate: target
-            };
-        }
-
-        function getNextHoliday(now) {
-            for (let h of taiwanHolidays) {
-                const holidayDate = new Date(h.date + "T00:00:00");
-                if (holidayDate >= now) {
-                    return {
-                        name: h.name,
-                        dateStr: holidayDate.toLocaleDateString('zh-TW', { month: '2-digit', day: '2-digit' }),
-                        targetDate: holidayDate
-                    };
-                }
-            }
-            return {
-                name: "元旦假期",
-                dateStr: "01/01",
-                targetDate: new Date(now.getFullYear() + 1, 0, 1)
-            };
-        }
-
-        let initialHolidayMs = null;
-        let initialWeekendMs = null;
-        let lastHolidayTarget = null;
-        let lastWeekendTarget = null;
-
-        // ================= Three.js Google Earth 3D 衛星地球儀設定 =================
-        let scene, camera, renderer, earthMesh, cloudsMesh, sunLight;
-
-        function initGoogleEarth3D() {
-            const container = document.getElementById('earth-canvas-container');
-            scene = new THREE.Scene();
-
-            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-            camera.position.set(0, 0, 16);
-
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setSize(container.clientWidth, container.clientHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            container.appendChild(renderer.domElement);
-
-            // 環境光與太陽平行光 (模擬太空日照)
-            const ambientLight = new THREE.AmbientLight(0x222233, 1.2);
-            scene.add(ambientLight);
-
-            sunLight = new THREE.DirectionalLight(0xfffaed, 2.8);
-            sunLight.position.set(15, 5, 10);
-            scene.add(sunLight);
-
-            // 建立高擬真 Google Earth 衛星地球球體
-            const earthGeometry = new THREE.SphereGeometry(4.2, 64, 64);
-            
-            // 使用程式生成高質感衛星地球材質 (深藍海洋、擬真陸地紋理色澤)
-            const earthMaterial = new THREE.MeshStandardMaterial({
-                color: 0x1d3557,
-                roughness: 0.5,
-                metalness: 0.3,
-            });
-            earthMesh = new THREE.Mesh(earthGeometry, earthMaterial);
-            earthMesh.rotation.z = 0.41; // 地球公轉軸傾角
-            scene.add(earthMesh);
-
-            // 大氣層與雲層光暈 (Google Earth 風格透光層)
-            const cloudsGeometry = new THREE.SphereGeometry(4.32, 64, 64);
-            const cloudsMaterial = new THREE.MeshStandardMaterial({
-                color: 0xffffff,
-                transparent: true,
-                opacity: 0.22,
-                roughness: 0.9
-            });
-            cloudsMesh = new THREE.Mesh(cloudsGeometry, cloudsMaterial);
-            scene.add(cloudsMesh);
-
-            window.addEventListener('resize', onWindowResize);
-        }
-
-        function onWindowResize() {
-            const container = document.getElementById('earth-canvas-container');
-            if (!container) return;
-            camera.aspect = container.clientWidth / container.clientHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(container.clientWidth, container.clientHeight);
-        }
-
-        function updateGoogleEarth3D(sunRatio) {
-            if (!earthMesh || !sunLight) return;
-
-            // 地球與雲層緩慢自轉
-            earthMesh.rotation.y += 0.0015;
-            cloudsMesh.rotation.y += 0.0018;
-
-            // 根據日地運行角度計算日照光影 (動態跟隨太陽)
-            const angle = sunRatio * Math.PI * 2;
-            const sunX = Math.cos(angle) * 18;
-            const sunY = Math.sin(angle) * 10;
-            const sunZ = Math.sin(angle) * 12;
-            sunLight.position.set(sunX, sunY, sunZ);
-
-            renderer.render(scene, camera);
-        }
-
-        function updateLoop() {
-            const now = new Date();
-
-            // 1. 頂部現在時間
-            const hoursStr = String(now.getHours()).padStart(2, '0');
-            const minsStr = String(now.getMinutes()).padStart(2, '0');
-            const secsStr = String(now.getSeconds()).padStart(2, '0');
-
-            const timeEl = document.getElementById('current-time');
-            const dateEl = document.getElementById('current-date');
-            if (timeEl) timeEl.textContent = `${hoursStr}:${minsStr}:${secsStr}`;
-            if (dateEl) {
-                dateEl.textContent = now.toLocaleDateString('zh-TW', {
-                    year: 'numeric',
-                    month: '2-digit',
-                    day: '2-digit',
-                    weekday: 'short'
-                });
-            }
-
-            // 2. 太陽位置與 Google Earth 晝夜計算
-            const [srH, srM] = cachedSunrise.split(':').map(Number);
-            const [ssH, ssM] = cachedSunset.split(':').map(Number);
-            
-            const sunriseTime = new Date(now);
-            sunriseTime.setHours(srH, srM, 0, 0);
-
-            const sunsetTime = new Date(now);
-            sunsetTime.setHours(ssH, ssM, 0, 0);
-
-            const srSunsetStr = document.getElementById('sunrise-sunset-time');
-            if (srSunsetStr) srSunsetStr.textContent = `${cachedSunrise} / ${cachedSunset}`;
-
-            const isDaytime = now >= sunriseTime && now < sunsetTime;
-            const sunPhaseTag = document.getElementById('sun-phase-tag');
-            const sunTimeLeft = document.getElementById('sun-time-left');
-            const sunPct = document.getElementById('sun-pct');
-            const sunDot = document.getElementById('sun-position-dot');
-
-            let ratio = 0;
-            if (isDaytime) {
-                if (sunPhaseTag) sunPhaseTag.textContent = "白天 Daytime";
-                const dayDuration = sunsetTime - sunriseTime;
-                const elapsed = now - sunriseTime;
-                ratio = Math.min(1, Math.max(0, elapsed / dayDuration));
-
-                const leftMs = sunsetTime - now;
-                const leftH = Math.floor(leftMs / (3600 * 1000));
-                const leftM = Math.floor((leftMs % (3600 * 1000)) / (60 * 1000));
-                if (sunTimeLeft) sunTimeLeft.textContent = `${leftH}h ${leftM}m`;
-            } else {
-                if (sunPhaseTag) sunPhaseTag.textContent = "夜晚 Night";
-                let nextSunrise = new Date(sunriseTime);
-                if (now >= sunsetTime) nextSunrise.setDate(nextSunrise.getDate() + 1);
-                const nightDuration = 24 * 3600 * 1000 - (sunsetTime - sunriseTime);
-                const elapsed = now >= sunsetTime ? (now - sunsetTime) : (now - (new Date(sunriseTime).setDate(sunriseTime.getDate() - 1)));
-                ratio = Math.min(1, Math.max(0, elapsed / nightDuration));
-
-                const leftMs = nextSunrise - now;
-                const leftH = Math.floor(leftMs / (3600 * 1000));
-                const leftM = Math.floor((leftMs % (3600 * 1000)) / (60 * 1000));
-                if (sunTimeLeft) sunTimeLeft.textContent = `${leftH}h ${leftM}m`;
-            }
-
-            if (sunPct) sunPct.textContent = (ratio * 100).toFixed(1) + "%";
-
-            if (sunDot) {
-                const angleSvg = Math.PI * (1 - ratio);
-                const dotX = 50 + 40 * Math.cos(angleSvg);
-                const dotY = 50 - 40 * Math.sin(angleSvg);
-                sunDot.setAttribute('cx', dotX);
-                sunDot.setAttribute('cy', dotY);
-                sunDot.setAttribute('fill', isDaytime ? '#3498db' : '#9b59b6');
-            }
-
-            // 更新 Google Earth 3D 視角光影
-            updateGoogleEarth3D(ratio);
-
-            // 3. 今日剩餘時間進度
-            const endOfDay = new Date(now);
-            endOfDay.setHours(23, 59, 59, 999);
-            const totalMsDay = 24 * 3600 * 1000;
-            const msLeftDay = Math.max(0, endOfDay - now);
-            const hoursLeftDay = Math.floor(msLeftDay / (3600 * 1000));
-            const minsLeftDay = Math.floor((msLeftDay % (3600 * 1000)) / (60 * 1000));
-            const pctDayLeft = (msLeftDay / totalMsDay) * 100;
-
-            const dayPctEl = document.getElementById('day-pct');
-            const dayHoursEl = document.getElementById('day-hours-left');
-            const dayMsEl = document.getElementById('day-ms');
-            const dayRing = document.getElementById('day-progress-ring');
-
-            if (dayPctEl) dayPctEl.textContent = pctDayLeft.toFixed(1) + "%";
-            if (dayHoursEl) dayHoursEl.textContent = `${hoursLeftDay}h ${minsLeftDay}m`;
-            if (dayMsEl) dayMsEl.textContent = `${msLeftDay.toLocaleString()} ms`;
-            if (dayRing) {
-                const circumference = 2 * Math.PI * 50;
-                dayRing.style.strokeDashoffset = circumference * (1 - msLeftDay / totalMsDay);
-            }
-
-            // 4. 國定假日倒數
-            const holidayInfo = getNextHoliday(now);
-            const hNameEl = document.getElementById('holiday-name');
-            const hDateEl = document.getElementById('holiday-date');
-            if (hNameEl) hNameEl.textContent = holidayInfo.name;
-            if (hDateEl) hDateEl.textContent = holidayInfo.dateStr;
-
-            if (!lastHolidayTarget || lastHolidayTarget.getTime() !== holidayInfo.targetDate.getTime()) {
-                lastHolidayTarget = holidayInfo.targetDate;
-                initialHolidayMs = holidayInfo.targetDate - now.getTime();
-            }
-
-            const hDiff = Math.max(0, holidayInfo.targetDate - now.getTime());
-            updateTargetCard('holiday', hDiff, initialHolidayMs || (30 * 24 * 3600 * 1000));
-
-            // 5. 週末假日倒數
-            const weekendInfo = getNextWeekend(now);
-            const wNameEl = document.getElementById('weekend-name');
-            const wDateEl = document.getElementById('weekend-date');
-            if (wNameEl) wNameEl.textContent = weekendInfo.name;
-            if (wDateEl) wDateEl.textContent = weekendInfo.dateStr;
-
-            if (!lastWeekendTarget || lastWeekendTarget.getTime() !== weekendInfo.targetDate.getTime()) {
-                lastWeekendTarget = weekendInfo.targetDate;
-                initialWeekendMs = weekendInfo.targetDate - now.getTime();
-            }
-
-            const wDiff = Math.max(0, weekendInfo.targetDate - now.getTime());
-            updateTargetCard('weekend', wDiff, initialWeekendMs || (7 * 24 * 3600 * 1000));
-
-            requestAnimationFrame(updateLoop);
-        }
-
-        function updateTargetCard(prefix, diffMs, totalDurationMs) {
-            const daysLeft = Math.floor(diffMs / (24 * 3600 * 1000));
-            const hours = Math.floor((diffMs % (24 * 3600 * 1000)) / (3600 * 1000));
-            const mins = Math.floor((diffMs % (3600 * 1000)) / (60 * 1000));
-            const secs = Math.floor((diffMs % (60 * 1000)) / 1000);
-            const millis = diffMs % 1000;
-
-            const daysEl = document.getElementById(`${prefix}-days-left`);
-            const pctEl = document.getElementById(`${prefix}-pct`);
-            const timeStrEl = document.getElementById(`${prefix}-time-str`);
-            const msEl = document.getElementById(`${prefix}-ms`);
-            const ringEl = document.getElementById(`${prefix}-progress-ring`);
-
-            if (daysEl) daysEl.textContent = `${daysLeft}天`;
-            
-            const progress = totalDurationMs > 0 ? Math.min(1, Math.max(0, diffMs / totalDurationMs)) : 0;
-            if (pctEl) pctEl.textContent = (progress * 100).toFixed(1) + "%";
-
-            if (timeStrEl) {
-                timeStrEl.textContent = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(millis).padStart(3, '0')}`;
-            }
-
-            if (msEl) msEl.textContent = `${diffMs.toLocaleString()} ms`;
-
-            if (ringEl) {
-                const circumference = 2 * Math.PI * 50;
-                ringEl.style.strokeDashoffset = circumference * (1 - progress);
-            }
-        }
-
-        window.onload = function() {
-            fetchHsinchuWeather();
-            setInterval(fetchHsinchuWeather, 15 * 60 * 1000);
-            initGoogleEarth3D();
-            requestAnimationFrame(updateLoop);
+        // 定義所有支援的影片與音訊格式
+        const FORMATS = {
+            video: [
+                { ext: 'MP4', name: '通用高相容', desc: '支援所有裝置與網頁', badge: '熱門' },
+                { ext: 'MKV', name: '高畫質封裝', desc: '保留多音軌與字幕', badge: '無損' },
+                { ext: 'AVI', name: '經典視訊', desc: 'Windows 傳統標準', badge: '' },
+                { ext: 'MOV', name: 'Apple QuickTime', desc: 'macOS / iOS 專用', badge: '' },
+                { ext: 'WEBM', name: '網頁最佳化', desc: '體積小、載入快', badge: '' },
+                { ext: 'WMV', name: 'Windows Media', desc: '微軟生態系相容', badge: '' },
+                { ext: 'FLV', name: 'Flash 視訊', desc: '舊式串流媒體格式', badge: '' },
+                { ext: '3GP', name: '行動裝置輕量', desc: '極小檔案體積', badge: '' },
+                { ext: 'MPEG', name: 'MPEG-2 標準', desc: '光碟與廣播標準', badge: '' },
+                { ext: 'TS', name: '傳輸串流', desc: '高清電視廣播封裝', badge: '' },
+                { ext: 'VOB', name: 'DVD 視訊', desc: 'DVD 燒錄專用格式', badge: '' },
+                { ext: 'GIF', name: '動態圖片', desc: '無聲循環動圖', badge: '無聲' },
+            ],
+            audio: [
+                { ext: 'MP3', name: '標準音訊', desc: '最高 320kbps', badge: '熱門' },
+                { ext: 'FLAC', name: '無損壓縮', desc: '錄音室等級音質', badge: '無損' },
+                { ext: 'WAV', name: '原始波形', desc: '無壓縮高音質', badge: '無損' },
+                { ext: 'AAC', name: '進階音訊', desc: 'YouTube 原始編碼', badge: '' },
+                { ext: 'M4A', name: 'Apple 音訊', desc: 'iTunes 最佳相容', badge: '' },
+                { ext: 'OGG', name: '開源音訊', desc: '遊戲與網頁常用', badge: '' },
+            ]
         };
+
+        // 應用程式狀態
+        let currentCategory = 'video';
+        let selectedFormat = 'MP4';
+        let currentVideoId = '';
+        let currentSourceType = 'youtube'; // 'youtube' | 'local'
+        let currentLocalFile = null;
+        let currentLocalObjectUrl = '';
+        let conversionTimer = null;
+
+        // DOM 元素參照
+        const modeUrlBtn = document.getElementById('mode-url');
+        const modeFileBtn = document.getElementById('mode-file');
+        const sectionUrl = document.getElementById('section-url');
+        const sectionFile = document.getElementById('section-file');
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const urlInput = document.getElementById('yt-url');
+        const btnClear = document.getElementById('btn-clear');
+        const btnPaste = document.getElementById('btn-paste');
+        const btnFetch = document.getElementById('btn-fetch');
+        const converterPanel = document.getElementById('converter-panel');
+        const videoThumb = document.getElementById('video-thumb');
+        const previewContainer = document.getElementById('preview-container');
+        const playOverlay = document.getElementById('play-overlay');
+        const videoPlayer = document.getElementById('video-player');
+        const localVideoPlayer = document.getElementById('local-video-player');
+        const btnTogglePreview = document.getElementById('btn-toggle-preview');
+        const sourceBadgeLabel = document.getElementById('source-badge-label');
+        const videoTitle = document.getElementById('video-title');
+        const displayVideoId = document.getElementById('display-video-id');
+        const videoUrlDisplay = document.getElementById('video-url-display');
+        const formatGrid = document.getElementById('format-grid');
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const selectedFormatLabel = document.getElementById('selected-format-label');
+        const btnConvert = document.getElementById('btn-convert');
+        const actionArea = document.getElementById('action-area');
+        const progressArea = document.getElementById('progress-area');
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercent = document.getElementById('progress-percent');
+        const progressStatus = document.getElementById('progress-status');
+        const progressDetail = document.getElementById('progress-detail');
+        const progressEta = document.getElementById('progress-eta');
+        const downloadArea = document.getElementById('download-area');
+        const downloadFilename = document.getElementById('download-filename');
+        const btnDownloadFile = document.getElementById('btn-download-file');
+        const btnReset = document.getElementById('btn-reset');
+        const selectQuality = document.getElementById('select-quality');
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toast-msg');
+        const toastIcon = document.getElementById('toast-icon');
+
+        // 顯示自訂提示訊息
+        function showToast(message, type = 'error') {
+            toastMsg.textContent = message;
+            toastIcon.setAttribute('data-lucide', type === 'error' ? 'alert-circle' : 'check-circle-2');
+            toastIcon.className = type === 'error' ? 'w-4 h-4 text-red-400' : 'w-4 h-4 text-emerald-400';
+            lucide.createIcons();
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // 從各種 YouTube 網址格式中擷取 Video ID
+        function extractYouTubeId(url) {
+            const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/)([^#\&\?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        // 渲染格式選擇網格
+        function renderFormats() {
+            formatGrid.innerHTML = '';
+            const list = FORMATS[currentCategory];
+
+            // 若切換分類時目前選擇的格式不在清單中，自動選取第一個
+            if (!list.some(f => f.ext === selectedFormat)) {
+                selectedFormat = list[0].ext;
+                selectedFormatLabel.textContent = selectedFormat;
+            }
+
+            // 更新畫質選單選項（影片 vs 音訊）
+            if (currentCategory === 'audio') {
+                selectQuality.innerHTML = `
+                    <option value="320kbps" selected>極高音質 (320 kbps)</option>
+                    <option value="256kbps">高音質 (256 kbps)</option>
+                    <option value="192kbps">標準音質 (192 kbps)</option>
+                    <option value="128kbps">一般音質 (128 kbps)</option>
+                `;
+            } else {
+                selectQuality.innerHTML = `
+                    <option value="2160p">4K Ultra HD (2160p)</option>
+                    <option value="1440p">2K Quad HD (1440p)</option>
+                    <option value="1080p" selected>Full HD (1080p)</option>
+                    <option value="720p">HD (720p)</option>
+                    <option value="480p">SD (480p)</option>
+                    <option value="360p">流暢 (360p)</option>
+                `;
+            }
+
+            list.forEach(item => {
+                const isSelected = item.ext === selectedFormat;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `relative text-left p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
+                    isSelected 
+                        ? 'bg-red-500/15 border-red-500 ring-1 ring-red-500/50 text-white' 
+                        : 'bg-slate-950 border-slate-800 hover:border-slate-600 text-slate-300'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between w-full mb-1">
+                        <span class="font-bold text-base ${isSelected ? 'text-red-400' : 'text-white'}">.${item.ext}</span>
+                        ${item.badge ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${item.badge}</span>` : ''}
+                    </div>
+                    <div>
+                        <div class="text-xs font-medium">${item.name}</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">${item.desc}</div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => {
+                    selectedFormat = item.ext;
+                    selectedFormatLabel.textContent = selectedFormat;
+                    renderFormats();
+                });
+
+                formatGrid.appendChild(card);
+            });
+        }
+
+        // 監聽輸入框顯示/隱藏清除按鈕
+        urlInput.addEventListener('input', () => {
+            btnClear.classList.toggle('hidden', !urlInput.value.trim());
+        });
+
+        btnClear.addEventListener('click', () => {
+            urlInput.value = '';
+            btnClear.classList.add('hidden');
+            urlInput.focus();
+        });
+
+        // 貼上範例網址
+        btnPaste.addEventListener('click', () => {
+            urlInput.value = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
+            btnClear.classList.remove('hidden');
+            showToast('已填入測試範例連結', 'success');
+        });
+
+        // 切換「YouTube 連結」與「直接選擇本機影片」模式
+        function switchSourceMode(mode) {
+            if (mode === 'url') {
+                sectionUrl.classList.remove('hidden');
+                sectionFile.classList.add('hidden');
+                modeUrlBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-800 text-white shadow flex items-center justify-center gap-2 cursor-pointer';
+                modeFileBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center justify-center gap-2 cursor-pointer';
+            } else {
+                sectionUrl.classList.add('hidden');
+                sectionFile.classList.remove('hidden');
+                modeFileBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-800 text-white shadow flex items-center justify-center gap-2 cursor-pointer';
+                modeUrlBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center justify-center gap-2 cursor-pointer';
+            }
+        }
+
+        modeUrlBtn.addEventListener('click', () => switchSourceMode('url'));
+        modeFileBtn.addEventListener('click', () => switchSourceMode('file'));
+
+        // 格式化檔案大小顯示
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i];
+        }
+
+        // 處理本機選擇的影片檔案
+        function handleLocalFile(file) {
+            if (!file) return;
+            if (!file.type.startsWith('video/') && !/\.(mkv|avi|mov|wmv|flv|webm|3gp|mpeg|ts|vob|mp4)$/i.test(file.name)) {
+                showToast('請選擇有效的影片檔案');
+                return;
+            }
+
+            // 釋放前一個本機影片預覽網址
+            if (currentLocalObjectUrl) {
+                URL.revokeObjectURL(currentLocalObjectUrl);
+            }
+
+            currentSourceType = 'local';
+            currentLocalFile = file;
+            currentVideoId = file.name.replace(/\.[^/.]+$/, '');
+            currentLocalObjectUrl = URL.createObjectURL(file);
+
+            sourceBadgeLabel.textContent = '已載入本機影片 · 大小: ';
+            displayVideoId.textContent = formatFileSize(file.size);
+            videoTitle.textContent = file.name;
+            videoUrlDisplay.textContent = `原始類型：${file.type || 'video/*'}`;
+
+            // 顯示本機影片預覽播放器
+            videoThumb.classList.add('hidden');
+            playOverlay.classList.add('hidden');
+            videoPlayer.classList.add('hidden');
+            videoPlayer.src = '';
+            localVideoPlayer.src = currentLocalObjectUrl;
+            localVideoPlayer.classList.remove('hidden');
+
+            resetConversionUI();
+            converterPanel.classList.remove('hidden');
+            renderFormats();
+            converterPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            showToast('本機影片已載入！可以直接預覽並選擇轉換格式', 'success');
+        }
+
+        // 點擊或拖曳選檔事件
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleLocalFile(e.target.files[0]);
+            }
+        });
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-red-500', 'bg-slate-900');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-red-500', 'bg-slate-900');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-red-500', 'bg-slate-900');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleLocalFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // 解析影片按鈕
+        btnFetch.addEventListener('click', () => {
+            const url = urlInput.value.trim();
+            if (!url) {
+                showToast('請先輸入 YouTube 影片網址');
+                urlInput.focus();
+                return;
+            }
+
+            const videoId = extractYouTubeId(url);
+            if (!videoId) {
+                showToast('網址格式不正確，請確認是否為有效的 YouTube 連結');
+                return;
+            }
+
+            currentSourceType = 'youtube';
+            currentLocalFile = null;
+            currentVideoId = videoId;
+            sourceBadgeLabel.textContent = '已成功解析影片 ID: ';
+            displayVideoId.textContent = videoId;
+            videoTitle.textContent = 'YouTube 影片已準備就緒';
+            videoUrlDisplay.textContent = url;
+            // 載入 YouTube 官方縮圖並重置預覽播放器
+            videoThumb.src = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+            videoThumb.classList.remove('hidden');
+            playOverlay.classList.remove('hidden');
+            videoPlayer.classList.add('hidden');
+            videoPlayer.src = '';
+            localVideoPlayer.classList.add('hidden');
+            localVideoPlayer.pause();
+            localVideoPlayer.src = '';
+
+            // 重置轉檔狀態並顯示面板
+            resetConversionUI();
+            converterPanel.classList.remove('hidden');
+            renderFormats();
+            converterPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            showToast('影片解析成功！點擊縮圖或按鈕即可預覽播放', 'success');
+        });
+
+        // 啟動影片內嵌預覽播放
+        function startPreviewPlayer() {
+            if (!currentVideoId) return;
+            if (currentSourceType === 'local') {
+                localVideoPlayer.play();
+                return;
+            }
+            videoThumb.classList.add('hidden');
+            playOverlay.classList.add('hidden');
+            videoPlayer.src = `https://www.youtube.com/embed/${currentVideoId}?autoplay=1&rel=0`;
+            videoPlayer.classList.remove('hidden');
+        }
+
+        previewContainer.addEventListener('click', startPreviewPlayer);
+        btnTogglePreview.addEventListener('click', startPreviewPlayer);
+
+        // 分類標籤切換
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                tabBtns.forEach(b => {
+                    b.classList.remove('bg-slate-800', 'text-white', 'shadow');
+                    b.classList.add('text-slate-400');
+                });
+                btn.classList.add('bg-slate-800', 'text-white', 'shadow');
+                btn.classList.remove('text-slate-400');
+                currentCategory = btn.dataset.category;
+                renderFormats();
+            });
+        });
+
+        // 模擬轉檔流程
+        btnConvert.addEventListener('click', () => {
+            if (!currentVideoId) return;
+
+            actionArea.classList.add('hidden');
+            downloadArea.classList.add('hidden');
+            progressArea.classList.remove('hidden');
+
+            let progress = 0;
+            const steps = [
+                { p: 15, status: '正在建立安全連線...', detail: '解析 YouTube 影音軌道資訊', eta: '約 4 秒' },
+                { p: 38, status: '正在下載原始串流 (模擬)...', detail: `擷取 ${selectQuality.value} 畫質資料`, eta: '約 3 秒' },
+                { p: 65, status: `正在轉碼為 .${selectedFormat}...`, detail: '執行 FFmpeg 容器封裝與音畫同步', eta: '約 2 秒' },
+                { p: 90, status: '正在最佳化檔案標頭...', detail: '寫入中繼資料 (Metadata)', eta: '不到 1 秒' },
+                { p: 100, status: '轉檔完成！', detail: '檔案已準備就緒', eta: '0 秒' }
+            ];
+
+            if (conversionTimer) clearInterval(conversionTimer);
+
+            conversionTimer = setInterval(() => {
+                progress += Math.floor(Math.random() * 8) + 4;
+                if (progress > 100) progress = 100;
+
+                progressBar.style.width = `${progress}%`;
+                progressPercent.textContent = `${progress}%`;
+
+                const currentStep = steps.find(s => progress <= s.p) || steps[steps.length - 1];
+                progressStatus.innerHTML = progress < 100 
+                    ? `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-red-500"></i> ${currentStep.status}`
+                    : `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> ${currentStep.status}`;
+                progressDetail.textContent = currentStep.detail;
+                progressEta.textContent = currentStep.eta;
+                lucide.createIcons();
+
+                if (progress === 100) {
+                    clearInterval(conversionTimer);
+                    setTimeout(() => {
+                        progressArea.classList.add('hidden');
+                        downloadArea.classList.remove('hidden');
+                        const filename = `youtube_${currentVideoId}_${selectQuality.value}.${selectedFormat.toLowerCase()}`;
+                        downloadFilename.textContent = `輸出檔名：${filename}`;
+                    }, 500);
+                }
+            }, 180);
+        });
+
+        // 下載模擬檔案
+        btnDownloadFile.addEventListener('click', () => {
+            const filename = `youtube_${currentVideoId}_${selectQuality.value}.${selectedFormat.toLowerCase()}`;
+            const content = [
+                '=== 鄭丞祐yt轉換器 轉檔模擬檔案 ===',
+                `原始影片 ID: ${currentVideoId}`,
+                `目標格式: ${selectedFormat}`,
+                `設定品質: ${selectQuality.value}`,
+                '-----------------------------------',
+                '提示：這是由純前端 HTML/JS 產生的模擬下載檔。',
+                '實際部署時，請將此按鈕連結至您的後端轉檔 API（例如 yt-dlp + FFmpeg）。'
+            ].join('\n');
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`已開始下載模擬檔案：${filename}`, 'success');
+        });
+
+        // 重置轉檔畫面
+        function resetConversionUI() {
+            if (conversionTimer) clearInterval(conversionTimer);
+            progressArea.classList.add('hidden');
+            downloadArea.classList.add('hidden');
+            actionArea.classList.remove('hidden');
+            progressBar.style.width = '0%';
+            progressPercent.textContent = '0%';
+        }
+
+        btnReset.addEventListener('click', resetConversionUI);
+
+        // 支援按 Enter 鍵直接解析
+        urlInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                btnFetch.click();
+            }
+        });
     </script>
 </body>
 </html>
