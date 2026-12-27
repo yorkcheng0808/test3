@@ -1,641 +1,595 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" class="dark">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>鄭丞祐yt轉換器 - 萬用影片格式轉換工具</title>
-    <!-- 引入 Tailwind CSS -->
+    <title>York AI - 全語言程式與 HTML 專家</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入 Google Fonts (Inter & Noto Sans TC) -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <!-- 引入 Lucide Icons -->
+    <!-- Inter & JetBrains Mono Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#fef2f2',
-                            100: '#fee2e2',
-                            500: '#ef4444',
-                            600: '#dc2626',
-                            700: '#b91c1c',
-                        }
-                    },
-                    animation: {
-                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Three.js & Loaders for 3D Preview -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
     <style>
-        /* 自訂捲軸樣式 */
-        ::-webkit-scrollbar {
-            width: 8px;
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
         }
-        ::-webkit-scrollbar-track {
-            background: #0f172a;
+        code, pre, .font-mono {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
-        ::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #475569;
-        }
-        /* 進度條條紋動畫 */
-        .progress-stripes {
-            background-image: linear-gradient(
-                45deg,
-                rgba(255, 255, 255, 0.15) 25%,
-                transparent 25%,
-                transparent 50%,
-                rgba(255, 255, 255, 0.15) 50%,
-                rgba(255, 255, 255, 0.15) 75%,
-                transparent 75%,
-                transparent
-            );
-            background-size: 1rem 1rem;
-            animation: move-stripes 1s linear infinite;
-        }
-        @keyframes move-stripes {
-            0% { background-position: 0 0; }
-            100% { background-position: 1rem 0; }
-        }
+        /* Subtle custom scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes spin-fast { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-spin-fast { animation: spin-fast 0.8s linear infinite; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-red-500/30 selection:text-red-200">
+<body class="h-screen w-screen overflow-hidden flex flex-col bg-slate-50 text-slate-900">
 
-    <!-- 頂部導覽列 -->
-    <header class="border-b border-slate-800/80 bg-slate-900/50 backdrop-blur-md sticky top-0 z-40">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-lg shadow-red-500/20">
-                    <i data-lucide="play-circle" class="w-5 h-5 text-white"></i>
+    <!-- Top Toolbar (Glassmorphism Header) -->
+    <header class="h-14 shrink-0 bg-white/80 backdrop-blur-md border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between gap-2 z-30">
+        <div class="flex items-center gap-2.5">
+            <button id="toggle-sidebar-btn" type="button" title="切換側欄" class="p-2 rounded-xl text-slate-600 hover:text-indigo-600 hover:bg-slate-100 transition-all">
+                <i data-lucide="panel-left" class="w-4 h-4"></i>
+            </button>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
                 </div>
-                <div>
-                    <h1 class="font-bold text-lg tracking-tight leading-none">鄭丞祐yt轉換器 <span class="text-red-500 text-xs font-semibold uppercase px-1.5 py-0.5 bg-red-500/10 rounded-md ml-1">Pro</span></h1>
-                    <p class="text-[11px] text-slate-400 mt-0.5">全格式影片與音訊轉換工具</p>
+                <div class="leading-tight">
+                    <h1 class="text-sm font-bold tracking-tight text-slate-900">York AI</h1>
+                    <p class="text-[10px] text-slate-500 hidden sm:block">全語言程式與 HTML 專家</p>
                 </div>
             </div>
-            <div class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-slate-400">
-                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700/50">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    純前端介面展示版
-                </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Cloud Sync Badge -->
+            <span id="sync-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                <span id="sync-status-text">本機儲存</span>
+            </span>
+
+            <!-- Google Services Hub Button -->
+            <button id="google-services-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-sm transition-all active:scale-95">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span class="hidden md:inline">Google 服務</span>
+            </button>
+
+            <!-- Toggle Preview Window Button -->
+            <button id="reopen-preview-btn" type="button" title="開啟預覽視窗" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 shadow-sm transition-all active:scale-95">
+                <i data-lucide="panel-right" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">開啟預覽</span>
+            </button>
+
+            <!-- Auth Area -->
+            <button id="google-login-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 border border-slate-200 shadow-sm transition-all active:scale-95">
+                <i data-lucide="log-in" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span class="hidden sm:inline">Google 登入</span>
+            </button>
+
+            <div id="user-profile-box" class="hidden flex items-center gap-2 bg-slate-100/90 border border-slate-200 rounded-xl pl-1 pr-2 py-1">
+                <img id="user-avatar" src="https://placehold.co/32x32/e0e7ff/4f46e5?text=U" alt="頭像" class="w-6 h-6 rounded-lg object-cover border border-white">
+                <div class="hidden md:flex flex-col leading-none">
+                    <span id="user-name" class="text-[11px] font-semibold text-slate-800 max-w-[96px] truncate">使用者</span>
+                    <span id="user-email" class="text-[9px] text-slate-500 max-w-[96px] truncate">已同步雲端</span>
+                </div>
+                <button id="google-logout-btn" type="button" title="登出" class="p-1 rounded-lg hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-all">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                </button>
             </div>
+
+            <button id="header-new-chat-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white shadow-sm transition-all active:scale-95">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>新對話</span>
+            </button>
         </div>
     </header>
 
-    <!-- 主要內容區 -->
-    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        
-        <!-- 標題與簡介 -->
-        <div class="text-center mb-8 sm:mb-10">
-            <h2 class="text-3xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent mb-3">
-                將 YouTube 轉換為任何影片格式
-            </h2>
-            <p class="text-slate-400 text-sm sm:text-base max-w-xl mx-auto">
-                支援 MP4、MKV、AVI、MOV、WebM、WMV、FLV、3GP 等所有主流影片格式，以及最高 4K 畫質輸出選項。
-            </p>
-        </div>
+    <!-- Main Workspace -->
+    <div class="flex-1 flex overflow-hidden relative">
 
-        <!-- 網址輸入卡片 -->
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl shadow-black/40 mb-6">
-            <!-- 來源模式切換 -->
-            <div class="flex p-1 bg-slate-950 rounded-xl border border-slate-800 mb-5">
-                <button id="mode-url" type="button" class="flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-800 text-white shadow flex items-center justify-center gap-2 cursor-pointer">
-                    <i data-lucide="link-2" class="w-4 h-4 text-red-400"></i>
-                    <span>使用 YouTube 連結</span>
-                </button>
-                <button id="mode-file" type="button" class="flex-1 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center justify-center gap-2 cursor-pointer">
-                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                    <span>直接選擇本機影片</span>
-                </button>
+        <!-- Left Sidebar (Collapsible: 對話紀錄 / 學習記憶庫) -->
+        <aside id="sidebar" class="w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col transition-all duration-200 z-20 absolute sm:static inset-y-0 left-0 shadow-lg sm:shadow-none">
+            <!-- Sidebar Tabs -->
+            <div class="p-2 border-b border-slate-200 grid grid-cols-2 gap-1 bg-slate-50/70">
+                <button id="tab-btn-history" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white text-indigo-600 shadow-sm border border-slate-200 transition-all">對話紀錄</button>
+                <button id="tab-btn-memory" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition-all">學習記憶庫</button>
             </div>
 
-            <!-- 模式一：YouTube 連結輸入 -->
-            <div id="section-url">
-                <label for="yt-url" class="block text-xs font-medium text-slate-400 mb-2 uppercase tracking-wider">貼上 YouTube 影片連結</label>
-                <div class="flex flex-col sm:flex-row gap-3">
-                    <div class="relative flex-1">
-                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                            <i data-lucide="link-2" class="w-5 h-5 text-slate-500"></i>
-                        </div>
-                        <input 
-                            type="text" 
-                            id="yt-url" 
-                            placeholder="例如：https://www.youtube.com/watch?v=dQw4w9WgXcQ" 
-                            class="w-full pl-11 pr-20 py-3.5 bg-slate-950 border border-slate-700/80 rounded-xl text-sm sm:text-base text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500 transition-all"
-                        >
-                        <button 
-                            id="btn-clear" 
-                            class="hidden absolute inset-y-0 right-12 px-2 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
-                            title="清除網址"
-                        >
-                            <i data-lucide="x" class="w-4 h-4"></i>
-                        </button>
-                        <button 
-                            id="btn-paste" 
-                            class="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-medium text-slate-400 hover:text-white transition-colors"
-                            title="貼上範例網址"
-                        >
-                            範例
-                        </button>
-                    </div>
-                    <button 
-                        id="btn-fetch" 
-                        class="px-6 py-3.5 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-semibold rounded-xl shadow-lg shadow-red-600/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
-                    >
-                        <i data-lucide="search" class="w-4 h-4"></i>
-                        <span>解析影片</span>
+            <!-- History Pane -->
+            <div id="sidebar-pane-history" class="flex-1 flex flex-col overflow-hidden">
+                <div class="p-2.5">
+                    <button id="sidebar-new-chat-btn" type="button" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 transition-all">
+                        <i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i>
+                        <span>建立新對話</span>
                     </button>
                 </div>
+                <div id="history-list" class="flex-1 overflow-y-auto px-2 pb-3 space-y-1"></div>
             </div>
 
-            <!-- 模式二：直接選擇本機影片 -->
-            <div id="section-file" class="hidden">
-                <label class="block text-xs font-medium text-slate-400 mb-2 uppercase tracking-wider">從裝置選擇或拖曳影片檔案</label>
-                <div 
-                    id="drop-zone" 
-                    class="border-2 border-dashed border-slate-700 hover:border-red-500/70 bg-slate-950/60 hover:bg-slate-950 rounded-xl p-6 sm:p-8 text-center transition-all cursor-pointer group"
-                >
-                    <input type="file" id="file-input" accept="video/*,.mkv,.avi,.mov,.wmv,.flv,.webm,.3gp,.mpeg,.ts,.vob" class="hidden">
-                    <div class="w-12 h-12 rounded-2xl bg-slate-800 group-hover:bg-red-500/20 text-slate-400 group-hover:text-red-400 flex items-center justify-center mx-auto mb-3 transition-colors">
-                        <i data-lucide="film" class="w-6 h-6"></i>
+            <!-- Memory Pane -->
+            <div id="sidebar-pane-memory" class="hidden flex-1 flex flex-col overflow-hidden">
+                <div class="p-2.5 border-b border-slate-100 space-y-2">
+                    <p class="text-[11px] text-slate-500 leading-relaxed">輸入偏好或技術習慣（亦可於對話輸入「<span class="font-semibold text-indigo-600">記住：...</span>」），York AI 會自動記住。</p>
+                    <div class="flex gap-1.5">
+                        <input id="memory-input" type="text" placeholder="新增記憶條目..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-lg px-2.5 py-1.5 text-xs outline-none">
+                        <button id="add-memory-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shrink-0">新增</button>
                     </div>
-                    <p class="text-sm font-semibold text-white mb-1">點擊這裡選擇影片檔案</p>
-                    <p class="text-xs text-slate-400">支援拖曳上傳 · 接受 MP4, MKV, AVI, MOV, WebM, WMV, FLV 等所有影片格式</p>
                 </div>
+                <div id="memory-list" class="flex-1 overflow-y-auto px-2 py-2 space-y-1.5"></div>
             </div>
+        </aside>
 
-            <!-- 技術限制提示小標籤 -->
-            <div class="mt-4 flex items-start gap-2.5 text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
-                <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-amber-400"></i>
-                <p class="leading-relaxed">
-                    <strong>系統提示：</strong> 您可以直接選擇<strong>本機影片</strong>或貼上 <strong>YouTube 連結</strong>進行預覽與格式轉換體驗。由於瀏覽器安全限制（CORS），純 HTML 網頁無法直接抓取 YouTube 原始串流進行真實轉檔；若需實際轉檔，需搭配後端伺服器（如 <code class="bg-black/30 px-1 py-0.5 rounded">yt-dlp</code> + <code class="bg-black/30 px-1 py-0.5 rounded">FFmpeg</code>）。
-                </p>
-            </div>
-        </div>
+        <!-- Center & Right Split Container -->
+        <div class="flex-1 flex flex-col lg:flex-row overflow-hidden min-w-0">
 
-        <!-- 影片資訊與格式設定區（解析後顯示） -->
-        <div id="converter-panel" class="hidden space-y-6 transition-all duration-300">
-            
-            <!-- 影片預覽卡片 -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
-                <div id="preview-container" class="relative w-full sm:w-72 aspect-video rounded-xl overflow-hidden bg-slate-950 shrink-0 border border-slate-800 group cursor-pointer" title="點擊直接預覽播放影片">
-                    <img 
-                        id="video-thumb" 
-                        src="" 
-                        alt="影片縮圖" 
-                        class="w-full h-full object-cover"
-                        onerror="this.src='https://placehold.co/640x360/0f172a/64748b?text=YouTube+Preview'"
-                    >
-                    <!-- 播放預覽覆蓋層 -->
-                    <div id="play-overlay" class="absolute inset-0 bg-black/40 group-hover:bg-black/25 transition-colors flex flex-col items-center justify-center gap-1.5">
-                        <div class="w-12 h-12 rounded-full bg-red-600/90 group-hover:bg-red-500 text-white flex items-center justify-center shadow-lg transition-transform group-hover:scale-110">
-                            <i data-lucide="play" class="w-6 h-6 fill-current ml-0.5"></i>
+            <!-- Main Chat Panel -->
+            <section id="chat-drop-zone" class="w-full flex flex-col bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-200 relative flex-1 min-h-0 min-w-0 transition-all duration-200">
+                <!-- Drag & Drop Overlay -->
+                <div id="drop-overlay" class="hidden absolute inset-2 z-30 rounded-2xl border-2 border-dashed border-indigo-500 bg-indigo-50/90 backdrop-blur-sm flex flex-col items-center justify-center gap-2 pointer-events-none">
+                    <i data-lucide="upload-cloud" class="w-10 h-10 text-indigo-600"></i>
+                    <p class="text-sm font-semibold text-indigo-800">放開即可附加圖片、程式碼或 3D 模型</p>
+                    <p class="text-xs text-indigo-600">支援 .png, .jpg, .txt, .py, .js, .obj, .stl, .glb, .gltf</p>
+                </div>
+
+                <!-- Messages Container -->
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4"></div>
+
+                <!-- Quick Prompt Chips -->
+                <div class="px-3 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-slate-200/70 bg-white/80">
+                    <button type="button" data-prompt="幫我寫一個簡潔現代的登入表單 HTML 頁面" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition-all">登入表單 HTML</button>
+                    <button type="button" data-prompt="用 Python 寫一個計算費氏數列並輸出前 10 項的程式" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition-all">Python 費氏數列</button>
+                    <button type="button" data-prompt="幫我畫一個可愛的火箭 SVG 圖示" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition-all">SVG 向量圖</button>
+                    <button type="button" data-prompt="用 SQL 寫出查詢各部門平均薪資的範例" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition-all">SQL 查詢範例</button>
+                </div>
+
+                <!-- Chat Input Area -->
+                <div class="p-3 bg-white border-t border-slate-100 space-y-2 shrink-0">
+                    <!-- Pending Attachments -->
+                    <div id="pending-attachments" class="hidden flex flex-wrap gap-1.5"></div>
+
+                    <!-- Toggles Row -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <select id="persona-select" title="切換專家模式" class="bg-slate-100 hover:bg-slate-200/70 text-slate-700 border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-medium outline-none cursor-pointer transition-all">
+                                <option value="omni">⚡ 超級全能模式</option>
+                                <option value="architect">🏗️ 全端架構師</option>
+                                <option value="algo">🧮 演算法與資料專家</option>
+                                <option value="designer">🎨 UI/UX 設計總監</option>
+                                <option value="analyst">🧠 深度思維分析師</option>
+                            </select>
+                            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-600 select-none">
+                                <input id="deep-think-toggle" type="checkbox" class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
+                                <span class="inline-flex items-center gap-0.5"><i data-lucide="brain" class="w-3 h-3 text-violet-500"></i>深度推理</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-600 select-none">
+                                <input id="force-code-toggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span>強制寫程式</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-600 select-none">
+                                <input id="search-grounding-toggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span class="inline-flex items-center gap-0.5"><i data-lucide="globe" class="w-3 h-3 text-indigo-500"></i>Google 搜尋</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-600 select-none">
+                                <input id="voice-call-toggle" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                <span class="inline-flex items-center gap-0.5"><i data-lucide="phone-call" class="w-3 h-3 text-emerald-500"></i>語音對話</span>
+                            </label>
                         </div>
-                        <span class="text-xs font-medium text-white bg-black/70 px-2.5 py-0.5 rounded-full">點擊預覽影片</span>
+                        <span class="text-[10px] text-slate-400 hidden sm:inline">Enter 發送 · Shift+Enter 換行</span>
                     </div>
-                    <!-- 內嵌播放器 (預設隱藏) -->
-                    <iframe 
-                        id="video-player" 
-                        class="hidden w-full h-full" 
-                        src="" 
-                        title="YouTube video player" 
-                        frameborder="0" 
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                        allowfullscreen>
-                    </iframe>
-                    <!-- 本機影片預覽播放器 (預設隱藏) -->
-                    <video 
-                        id="local-video-player" 
-                        class="hidden w-full h-full object-contain bg-black" 
-                        controls>
-                    </video>
-                </div>
-                <div class="flex-1 min-w-0 w-full">
-                    <div class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full mb-2">
-                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                        <span id="source-badge-label">已成功解析影片 ID: </span><span id="display-video-id" class="font-mono"></span>
-                    </div>
-                    <h3 id="video-title" class="text-base sm:text-lg font-semibold text-white truncate mb-1">
-                        YouTube 影片已準備就緒
-                    </h3>
-                    <p id="video-url-display" class="text-xs text-slate-400 truncate mb-3"></p>
-                    <div class="flex flex-wrap gap-2 text-xs text-slate-300">
-                        <button id="btn-toggle-preview" type="button" class="px-3 py-1.5 bg-red-600/20 hover:bg-red-600/30 text-red-300 border border-red-500/30 rounded-lg font-medium transition-colors flex items-center gap-1.5 cursor-pointer">
-                            <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
-                            <span>立即預覽播放</span>
-                        </button>
-                        <span class="px-2.5 py-1.5 bg-slate-800 rounded-lg border border-slate-700/60">支援音軌合併</span>
-                    </div>
-                </div>
-            </div>
 
-            <!-- 格式選擇與進階設定 -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-                    <h3 class="text-base font-semibold text-white flex items-center gap-2">
-                        <i data-lucide="file-video" class="w-5 h-5 text-red-500"></i>
-                        選擇輸出檔案格式
-                    </h3>
-                    <!-- 分類切換標籤 -->
-                    <div class="inline-flex p-1 bg-slate-950 rounded-xl border border-slate-800 self-start">
-                        <button class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all bg-slate-800 text-white shadow" data-category="video">
-                            所有影片格式 (12)
+                    <!-- Textarea & Action Buttons -->
+                    <div class="flex items-end gap-2">
+                        <input id="file-upload-input" type="file" multiple class="hidden" accept="image/*,.txt,.md,.json,.csv,.html,.htm,.css,.js,.ts,.py,.cpp,.c,.h,.java,.go,.rs,.sql,.cs,.sh,.xml,.svg,.obj,.stl,.glb,.gltf">
+                        <button id="upload-btn" type="button" title="上傳檔案或 3D 模型" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-600 border border-slate-200 transition-all shrink-0">
+                            <i data-lucide="paperclip" class="w-4 h-4"></i>
                         </button>
-                        <button class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-white" data-category="audio">
-                            純音訊格式 (6)
+                        <button id="voice-input-btn" type="button" title="語音輸入（繁體中文）" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-600 border border-slate-200 transition-all shrink-0">
+                            <i id="voice-input-icon" data-lucide="mic" class="w-4 h-4"></i>
+                        </button>
+                        <textarea id="chat-input" rows="2" placeholder="問 York AI 任何問題，或請他撰寫 HTML / Python / C++ / SQL..." class="flex-1 resize-none bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-900 placeholder-slate-400 outline-none leading-snug"></textarea>
+                        <button id="send-btn" type="button" class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 disabled:cursor-not-allowed text-white text-sm font-medium shadow-sm transition-all active:scale-95 shrink-0">
+                            <i id="send-btn-icon" data-lucide="send" class="w-4 h-4"></i>
+                            <span id="send-btn-text" class="hidden sm:inline">發送</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Workspace Panel (Hidden by default; opens on code generation or manual toggle) -->
+            <section id="right-workspace-panel" class="hidden w-full lg:w-[54%] xl:w-[56%] flex-col bg-slate-100/70 h-1/2 lg:h-full min-h-0 min-w-0 shrink-0">
+                <!-- Right Panel Header & Tabs -->
+                <div class="h-11 shrink-0 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1">
+                        <button id="right-tab-preview" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/70 transition-all">即時預覽</button>
+                        <button id="right-tab-code" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition-all">程式碼</button>
+                        <button id="right-tab-3d" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition-all">3D 檢視</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <!-- RWD Width Toggle (only visible for HTML preview) -->
+                        <div id="rwd-controls" class="hidden sm:flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                            <button id="rwd-desktop-btn" type="button" title="電腦寬度" class="px-2 py-0.5 rounded-md text-[11px] bg-white text-indigo-600 shadow-sm"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
+                            <button id="rwd-mobile-btn" type="button" title="手機寬度 (390px)" class="px-2 py-0.5 rounded-md text-[11px] text-slate-500 hover:text-slate-800"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                        <span id="current-lang-badge" class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-mono font-semibold text-slate-600">HTML</span>
+                        <button id="copy-code-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-all">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                            <span class="hidden sm:inline">複製</span>
+                        </button>
+                        <button id="download-code-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-all">
+                            <i data-lucide="download" class="w-3 h-3"></i>
+                            <span id="download-btn-label" class="hidden md:inline">下載 index.html</span>
+                        </button>
+                        <button id="close-preview-btn" type="button" title="關閉預覽視窗" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 transition-all">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            <span class="hidden xl:inline">關閉</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- 格式網格 -->
-                <div id="format-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-6">
-                    <!-- 由 JavaScript 動態產生 -->
-                </div>
+                <!-- Right Panel Content Area -->
+                <div class="flex-1 overflow-hidden relative">
+                    <!-- Pane 1: Universal Preview -->
+                    <div id="pane-preview" class="w-full h-full bg-slate-200/60 flex items-start justify-center overflow-auto p-0 sm:p-2">
+                        <!-- HTML Iframe -->
+                        <iframe id="preview-frame" sandbox="allow-scripts allow-forms allow-modals" class="w-full h-full border border-slate-200 sm:rounded-xl bg-white shadow-sm transition-all duration-300"></iframe>
 
-                <!-- 進階畫質與設定 -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-slate-800/80 mb-6">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1.5">解析度 / 音質</label>
-                        <select id="select-quality" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500/50">
-                            <option value="2160p">4K Ultra HD (2160p)</option>
-                            <option value="1440p">2K Quad HD (1440p)</option>
-                            <option value="1080p" selected>Full HD (1080p)</option>
-                            <option value="720p">HD (720p)</option>
-                            <option value="480p">SD (480p)</option>
-                            <option value="360p">流暢 (360p)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1.5">視訊編碼器 (Codec)</label>
-                        <select id="select-codec" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500/50">
-                            <option value="h264">H.264 (最高相容性)</option>
-                            <option value="h265">H.265 / HEVC (高壓縮比)</option>
-                            <option value="vp9">VP9 (網頁最佳化)</option>
-                            <option value="av1">AV1 (次世代高效能)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1.5">影格率 (FPS)</label>
-                        <select id="select-fps" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500/50">
-                            <option value="auto">自動 (維持原始)</option>
-                            <option value="60">60 FPS (極致流暢)</option>
-                            <option value="30">30 FPS (標準)</option>
-                            <option value="24">24 FPS (電影感)</option>
-                        </select>
-                    </div>
-                </div>
+                        <!-- SVG Preview -->
+                        <div id="svg-preview-box" class="hidden w-full h-full bg-white border border-slate-200 sm:rounded-xl shadow-sm p-6 flex items-center justify-center overflow-auto"></div>
 
-                <!-- 開始轉換按鈕與進度區 -->
-                <div id="action-area">
-                    <button 
-                        id="btn-convert" 
-                        class="w-full py-4 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold rounded-xl shadow-lg shadow-red-600/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2 text-base cursor-pointer"
-                    >
-                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
-                        <span>開始轉換為 <span id="selected-format-label" class="underline decoration-2 underline-offset-4">MP4</span></span>
-                    </button>
-                </div>
+                        <!-- Markdown Preview -->
+                        <div id="markdown-preview-box" class="hidden w-full h-full bg-white border border-slate-200 sm:rounded-xl shadow-sm p-6 sm:p-8 overflow-y-auto text-slate-800 space-y-3"></div>
 
-                <!-- 轉檔進度條（轉換中顯示） -->
-                <div id="progress-area" class="hidden space-y-3 bg-slate-950 border border-slate-800 rounded-xl p-4">
-                    <div class="flex items-center justify-between text-sm">
-                        <span id="progress-status" class="font-medium text-white flex items-center gap-2">
-                            <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-red-500"></i>
-                            正在初始化轉換引擎...
-                        </span>
-                        <span id="progress-percent" class="font-mono font-bold text-red-400">0%</span>
+                        <!-- Universal Terminal Preview -->
+                        <div id="terminal-preview-box" class="hidden w-full h-full bg-slate-900 border border-slate-800 sm:rounded-xl shadow-lg flex flex-col overflow-hidden text-slate-100">
+                            <div class="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                                <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                    </div>
+                                    <span class="text-xs font-mono text-slate-400 ml-1">York 終端機預覽</span>
+                                    <span id="terminal-lang-tag" class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-mono font-semibold">TEXT</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button id="clear-terminal-btn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all">清除</button>
+                                    <button id="run-preview-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-medium bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white transition-all active:scale-95">
+                                        <i id="run-btn-icon" data-lucide="play" class="w-3 h-3"></i>
+                                        <span id="run-btn-text">執行預覽</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center gap-2 shrink-0">
+                                <span class="text-xs font-mono text-slate-500 select-none">stdin &gt;</span>
+                                <input id="terminal-stdin" type="text" placeholder="選填：輸入標準輸入資料..." class="flex-1 bg-transparent text-xs font-mono text-slate-200 placeholder-slate-600 outline-none">
+                            </div>
+                            <pre id="terminal-output" class="flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-emerald-300 overflow-auto whitespace-pre-wrap break-words">點擊右上角「執行預覽」即可檢視此語言的模擬執行輸出結果。</pre>
+                        </div>
                     </div>
-                    <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
-                        <div id="progress-bar" class="h-full bg-gradient-to-r from-red-600 to-orange-500 progress-stripes rounded-full transition-all duration-200" style="width: 0%"></div>
+
+                    <!-- Pane 2: Raw Code Viewer -->
+                    <div id="pane-code" class="hidden w-full h-full bg-slate-900 overflow-auto p-4">
+                        <pre id="code-display" class="font-mono text-xs sm:text-sm leading-relaxed text-slate-100 whitespace-pre-wrap break-words"></pre>
                     </div>
-                    <div class="flex justify-between text-[11px] text-slate-500 font-mono">
-                        <span id="progress-detail">分析串流軌道...</span>
-                        <span>預估剩餘時間: <span id="progress-eta">--</span></span>
+
+                    <!-- Pane 3: Three.js 3D Model Viewer -->
+                    <div id="pane-3d" class="hidden w-full h-full bg-slate-100 flex flex-col overflow-hidden">
+                        <div class="px-3 py-2 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                            <span id="three-info-stats" class="text-[11px] text-slate-600 truncate">尚未載入 3D 模型（支援 .obj, .stl, .glb, .gltf）</span>
+                            <button id="three-reset-btn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-all shrink-0">重設視角</button>
+                        </div>
+                        <div id="three-container" class="flex-1 w-full h-full min-h-[240px] relative"></div>
                     </div>
                 </div>
-
-                <!-- 轉換完成下載區 -->
-                <div id="download-area" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-5 text-center space-y-4">
-                    <div class="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
-                        <i data-lucide="check" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <h4 class="text-lg font-bold text-white">轉換完成！</h4>
-                        <p id="download-filename" class="text-xs text-emerald-300/90 font-mono mt-1"></p>
-                    </div>
-                    <div class="flex flex-col gap-3 items-center w-full max-w-md mx-auto">
-                        <button 
-                            id="btn-download-file" 
-                            class="w-full py-5 px-8 bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xl rounded-2xl shadow-2xl shadow-emerald-500/40 ring-4 ring-emerald-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-3 cursor-pointer"
-                        >
-                            <i data-lucide="download" class="w-7 h-7 stroke-[2.5]"></i>
-                            <span>立即下載檔案</span>
-                        </button>
-                        <button 
-                            id="btn-reset" 
-                            class="w-full sm:w-auto px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                            <span>轉換其他格式</span>
-                        </button>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- 支援格式說明區 -->
-        <section class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5">
-                <div class="w-9 h-9 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center mb-3">
-                    <i data-lucide="film" class="w-5 h-5"></i>
-                </div>
-                <h4 class="font-semibold text-white text-sm mb-1">全格式影片支援</h4>
-                <p class="text-xs text-slate-400 leading-relaxed">
-                    完整涵蓋 MP4, MKV, AVI, MOV, WMV, FLV, WebM, 3GP, MPEG, TS, VOB 及 GIF 動圖轉換。
-                </p>
-            </div>
-            <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5">
-                <div class="w-9 h-9 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center mb-3">
-                    <i data-lucide="music" class="w-5 h-5"></i>
-                </div>
-                <h4 class="font-semibold text-white text-sm mb-1">無損音訊擷取</h4>
-                <p class="text-xs text-slate-400 leading-relaxed">
-                    支援將影片一鍵擷取為 MP3, FLAC, WAV, AAC, M4A 與 OGG 格式，保留最佳音質。
-                </p>
-            </div>
-            <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-5">
-                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-3">
-                    <i data-lucide="shield-check" class="w-5 h-5"></i>
-                </div>
-                <h4 class="font-semibold text-white text-sm mb-1">隱私與安全設計</h4>
-                <p class="text-xs text-slate-400 leading-relaxed">
-                    本頁面無廣告、無追蹤碼，所有介面操作皆在您的本機瀏覽器中即時完成。
-                </p>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- 頁尾 -->
-    <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
-        <p>© 2026 鄭丞祐yt轉換器. 僅供介面開發與學習展示用途，請尊重創作者著作權。</p>
-    </footer>
-
-    <!-- 自訂訊息提示框 (取代 alert) -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden">
-        <div class="bg-slate-800 border border-slate-700 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm">
-            <i id="toast-icon" data-lucide="alert-circle" class="w-4 h-4 text-red-400"></i>
-            <span id="toast-msg"></span>
+            </section>
         </div>
     </div>
 
-    <script>
-        // 初始化 Lucide 圖示
-        lucide.createIcons();
-
-        // 定義所有支援的影片與音訊格式
-        const FORMATS = {
-            video: [
-                { ext: 'MP4', name: '通用高相容', desc: '支援所有裝置與網頁', badge: '熱門' },
-                { ext: 'MKV', name: '高畫質封裝', desc: '保留多音軌與字幕', badge: '無損' },
-                { ext: 'AVI', name: '經典視訊', desc: 'Windows 傳統標準', badge: '' },
-                { ext: 'MOV', name: 'Apple QuickTime', desc: 'macOS / iOS 專用', badge: '' },
-                { ext: 'WEBM', name: '網頁最佳化', desc: '體積小、載入快', badge: '' },
-                { ext: 'WMV', name: 'Windows Media', desc: '微軟生態系相容', badge: '' },
-                { ext: 'FLV', name: 'Flash 視訊', desc: '舊式串流媒體格式', badge: '' },
-                { ext: '3GP', name: '行動裝置輕量', desc: '極小檔案體積', badge: '' },
-                { ext: 'MPEG', name: 'MPEG-2 標準', desc: '光碟與廣播標準', badge: '' },
-                { ext: 'TS', name: '傳輸串流', desc: '高清電視廣播封裝', badge: '' },
-                { ext: 'VOB', name: 'DVD 視訊', desc: 'DVD 燒錄專用格式', badge: '' },
-                { ext: 'GIF', name: '動態圖片', desc: '無聲循環動圖', badge: '無聲' },
-            ],
-            audio: [
-                { ext: 'MP3', name: '標準音訊', desc: '最高 320kbps', badge: '熱門' },
-                { ext: 'FLAC', name: '無損壓縮', desc: '錄音室等級音質', badge: '無損' },
-                { ext: 'WAV', name: '原始波形', desc: '無壓縮高音質', badge: '無損' },
-                { ext: 'AAC', name: '進階音訊', desc: 'YouTube 原始編碼', badge: '' },
-                { ext: 'M4A', name: 'Apple 音訊', desc: 'iTunes 最佳相容', badge: '' },
-                { ext: 'OGG', name: '開源音訊', desc: '遊戲與網頁常用', badge: '' },
-            ]
-        };
-
-        // 應用程式狀態
-        let currentCategory = 'video';
-        let selectedFormat = 'MP4';
-        let currentVideoId = '';
-        let currentSourceType = 'youtube'; // 'youtube' | 'local'
-        let currentLocalFile = null;
-        let currentLocalObjectUrl = '';
-        let conversionTimer = null;
-
-        // DOM 元素參照
-        const modeUrlBtn = document.getElementById('mode-url');
-        const modeFileBtn = document.getElementById('mode-file');
-        const sectionUrl = document.getElementById('section-url');
-        const sectionFile = document.getElementById('section-file');
-        const dropZone = document.getElementById('drop-zone');
-        const fileInput = document.getElementById('file-input');
-        const urlInput = document.getElementById('yt-url');
-        const btnClear = document.getElementById('btn-clear');
-        const btnPaste = document.getElementById('btn-paste');
-        const btnFetch = document.getElementById('btn-fetch');
-        const converterPanel = document.getElementById('converter-panel');
-        const videoThumb = document.getElementById('video-thumb');
-        const previewContainer = document.getElementById('preview-container');
-        const playOverlay = document.getElementById('play-overlay');
-        const videoPlayer = document.getElementById('video-player');
-        const localVideoPlayer = document.getElementById('local-video-player');
-        const btnTogglePreview = document.getElementById('btn-toggle-preview');
-        const sourceBadgeLabel = document.getElementById('source-badge-label');
-        const videoTitle = document.getElementById('video-title');
-        const displayVideoId = document.getElementById('display-video-id');
-        const videoUrlDisplay = document.getElementById('video-url-display');
-        const formatGrid = document.getElementById('format-grid');
-        const tabBtns = document.querySelectorAll('.tab-btn');
-        const selectedFormatLabel = document.getElementById('selected-format-label');
-        const btnConvert = document.getElementById('btn-convert');
-        const actionArea = document.getElementById('action-area');
-        const progressArea = document.getElementById('progress-area');
-        const progressBar = document.getElementById('progress-bar');
-        const progressPercent = document.getElementById('progress-percent');
-        const progressStatus = document.getElementById('progress-status');
-        const progressDetail = document.getElementById('progress-detail');
-        const progressEta = document.getElementById('progress-eta');
-        const downloadArea = document.getElementById('download-area');
-        const downloadFilename = document.getElementById('download-filename');
-        const btnDownloadFile = document.getElementById('btn-download-file');
-        const btnReset = document.getElementById('btn-reset');
-        const selectQuality = document.getElementById('select-quality');
-        const toast = document.getElementById('toast');
-        const toastMsg = document.getElementById('toast-msg');
-        const toastIcon = document.getElementById('toast-icon');
-
-        // 顯示自訂提示訊息
-        function showToast(message, type = 'error') {
-            toastMsg.textContent = message;
-            toastIcon.setAttribute('data-lucide', type === 'error' ? 'alert-circle' : 'check-circle-2');
-            toastIcon.className = type === 'error' ? 'w-4 h-4 text-red-400' : 'w-4 h-4 text-emerald-400';
-            lucide.createIcons();
-            toast.classList.remove('hidden');
-            setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 3000);
-        }
-
-        // 從各種 YouTube 網址格式中擷取 Video ID
-        function extractYouTubeId(url) {
-            const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/)([^#\&\?]*).*/;
-            const match = url.match(regExp);
-            return (match && match[2].length === 11) ? match[2] : null;
-        }
-
-        // 渲染格式選擇網格
-        function renderFormats() {
-            formatGrid.innerHTML = '';
-            const list = FORMATS[currentCategory];
-
-            // 若切換分類時目前選擇的格式不在清單中，自動選取第一個
-            if (!list.some(f => f.ext === selectedFormat)) {
-                selectedFormat = list[0].ext;
-                selectedFormatLabel.textContent = selectedFormat;
-            }
-
-            // 更新畫質選單選項（影片 vs 音訊）
-            if (currentCategory === 'audio') {
-                selectQuality.innerHTML = `
-                    <option value="320kbps" selected>極高音質 (320 kbps)</option>
-                    <option value="256kbps">高音質 (256 kbps)</option>
-                    <option value="192kbps">標準音質 (192 kbps)</option>
-                    <option value="128kbps">一般音質 (128 kbps)</option>
-                `;
-            } else {
-                selectQuality.innerHTML = `
-                    <option value="2160p">4K Ultra HD (2160p)</option>
-                    <option value="1440p">2K Quad HD (1440p)</option>
-                    <option value="1080p" selected>Full HD (1080p)</option>
-                    <option value="720p">HD (720p)</option>
-                    <option value="480p">SD (480p)</option>
-                    <option value="360p">流暢 (360p)</option>
-                `;
-            }
-
-            list.forEach(item => {
-                const isSelected = item.ext === selectedFormat;
-                const card = document.createElement('button');
-                card.type = 'button';
-                card.className = `relative text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
-                    isSelected
-                        ? 'bg-red-500/15 border-red-500 text-white shadow-lg shadow-red-500/10'
-                        : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600 hover:bg-slate-900'
-                }`;
-                card.innerHTML = `
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="font-bold text-sm tracking-wide">${item.ext}</span>
-                        ${item.badge ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${item.badge}</span>` : ''}
+    <!-- Google Services & API Key Modal -->
+    <div id="google-services-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-600"></i>
+                    <h2 class="text-sm font-bold text-slate-900">Google 服務與 API 設定</h2>
+                </div>
+                <button id="close-services-modal-btn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="space-y-1.5">
+                    <label for="gemini-api-key-input" class="block text-xs font-medium text-slate-700">Gemini API Key（選填，存於本機瀏覽器）</label>
+                    <input id="gemini-api-key-input" type="password" placeholder="AIza..." class="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3 py-2 text-xs font-mono outline-none">
+                    <p class="text-[11px] text-slate-500">若於本機直接開啟 HTML，填入 API Key 即可使用真實 Gemini 對話與 Google 搜尋聯網。</p>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-xs font-medium text-slate-700">快速連結 Google 服務</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                        <a href="https://drive.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">Google 雲端硬碟</a>
+                        <a href="https://calendar.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">Google 日曆</a>
+                        <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">Gmail</a>
+                        <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">YouTube</a>
+                        <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">Google 地圖</a>
+                        <a href="https://docs.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition-all">Google 文件</a>
                     </div>
-                    <div class="text-xs font-medium ${isSelected ? 'text-red-200' : 'text-slate-400'}">${item.name}</div>
-                    <div class="text-[11px] text-slate-500 mt-0.5">${item.desc}</div>
-                `;
-                card.addEventListener('click', () => {
-                    selectedFormat = item.ext;
-                    selectedFormatLabel.textContent = selectedFormat;
-                    renderFormats();
-                });
-                formatGrid.appendChild(card);
-            });
-        }
+                </div>
+                <div class="space-y-2 pt-2 border-t border-slate-100">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-medium text-slate-700">Google Workspace 即時資料讀取</p>
+                        <span id="workspace-auth-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">尚未授權</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">登入 Google 後，可直接將雲端硬碟檔案、Gmail 信件或日曆行程帶入對話，讓 York AI 協助分析。</p>
+                    <div class="grid grid-cols-3 gap-2 text-xs">
+                        <button id="ws-fetch-drive-btn" type="button" class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 transition-all">讀取 Drive</button>
+                        <button id="ws-fetch-gmail-btn" type="button" class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 transition-all">讀取 Gmail</button>
+                        <button id="ws-fetch-calendar-btn" type="button" class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 transition-all">讀取日曆</button>
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button id="save-api-key-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-sm transition-all">儲存設定</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-        // 切換來源模式（YouTube 連結 / 本機影片）
-        modeUrlBtn.addEventListener('click', () => {
-            sectionUrl.classList.remove('hidden');
-            sectionFile.classList.add('hidden');
-            modeUrlBtn.classList.add('bg-slate-800', 'text-white', 'shadow');
-            modeUrlBtn.classList.remove('text-slate-400');
-            modeFileBtn.classList.remove('bg-slate-800', 'text-white', 'shadow');
-            modeFileBtn.classList.add('text-slate-400');
-        });
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 text-white text-xs font-medium shadow-xl border border-slate-700 transition-all">
+        <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">訊息</span>
+    </div>
 
-        modeFileBtn.addEventListener('click', () => {
-            sectionFile.classList.remove('hidden');
-            sectionUrl.classList.add('hidden');
-            modeFileBtn.classList.add('bg-slate-800', 'text-white', 'shadow');
-            modeFileBtn.classList.remove('text-slate-400');
-            modeUrlBtn.classList.remove('bg-slate-800', 'text-white', 'shadow');
-            modeUrlBtn.classList.add('text-slate-400');
-        });
+    <!-- Main Application Script -->
+    <script>
+        (function () {
+            'use strict';
 
-        // 處理本機影片檔案載入
-        function handleLocalFile(file) {
-            if (!file) return;
-            currentSourceType = 'local';
-            currentLocalFile = file;
-            currentVideoId = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 20) || 'local_video';
+            const el = (id) => document.getElementById(id);
 
-            if (currentLocalObjectUrl) {
-                URL.revokeObjectURL(currentLocalObjectUrl);
+            const STORAGE_CONV_KEY = 'york_ai_conversations_v2';
+            const STORAGE_MEM_KEY = 'york_ai_memories_v2';
+            const STORAGE_API_KEY = 'york_ai_gemini_api_key';
+            const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+            const MODEL_3D_EXTS = ['obj', 'stl', 'glb', 'gltf'];
+
+            const LANG_EXT_MAP = {
+                html: 'index.html', htm: 'index.html', css: 'style.css',
+                js: 'script.js', javascript: 'script.js', mjs: 'script.mjs',
+                ts: 'index.ts', typescript: 'index.ts', py: 'main.py', python: 'main.py',
+                cpp: 'main.cpp', c: 'main.c', h: 'header.h', cs: 'Program.cs',
+                java: 'Main.java', go: 'main.go', rs: 'main.rs', rust: 'main.rs',
+                sql: 'query.sql', sh: 'script.sh', bash: 'script.sh',
+                json: 'data.json', xml: 'data.xml', svg: 'graphic.svg',
+                md: 'README.md', markdown: 'README.md', text: 'output.txt'
+            };
+
+            const DEFAULT_HTML = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center p-6 font-sans">
+  <div class="max-w-md w-full bg-white/90 backdrop-blur border border-slate-200 rounded-3xl p-8 shadow-xl text-center space-y-4">
+    <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl shadow-md">✨</div>
+    <h1 class="text-2xl font-bold text-slate-900">歡迎使用 York AI</h1>
+    <p class="text-sm text-slate-600 leading-relaxed">在左側輸入需求，即可生成 HTML、Python、C++、SQL 等所有程式語言，並於右側即時預覽或模擬執行。</p>
+  </div>
+</body>
+</html>`;
+
+            const WELCOME_MESSAGE = {
+                role: 'model',
+                text: '你好！我是 **York AI**，你的全語言程式與 HTML 開發助手。\n\n你可以：\n- 直接聊天討論架構，或要求我寫任何程式語言\n- 輸入「**記住：你的偏好**」讓我持續學習\n- 開啟 **Google 搜尋** 取得最新網路資訊\n- 拖放或上傳圖片、程式碼與 `.obj / .stl / .glb / .gltf` 3D 模型',
+                codeBlocks: [],
+                sources: [],
+                timestamp: Date.now()
+            };
+
+            // DOM references
+            const sidebar = el('sidebar');
+            const toggleSidebarBtn = el('toggle-sidebar-btn');
+            const tabBtnHistory = el('tab-btn-history');
+            const tabBtnMemory = el('tab-btn-memory');
+            const sidebarPaneHistory = el('sidebar-pane-history');
+            const sidebarPaneMemory = el('sidebar-pane-memory');
+            const historyList = el('history-list');
+            const memoryInput = el('memory-input');
+            const addMemoryBtn = el('add-memory-btn');
+            const memoryList = el('memory-list');
+            const headerNewChatBtn = el('header-new-chat-btn');
+            const sidebarNewChatBtn = el('sidebar-new-chat-btn');
+
+            const chatDropZone = el('chat-drop-zone');
+            const dropOverlay = el('drop-overlay');
+            const chatMessages = el('chat-messages');
+            const pendingAttachmentsEl = el('pending-attachments');
+            const personaSelect = el('persona-select');
+            const deepThinkToggle = el('deep-think-toggle');
+            const voiceInputBtn = el('voice-input-btn');
+            const voiceInputIcon = el('voice-input-icon');
+            const voiceCallToggle = el('voice-call-toggle');
+            const forceCodeToggle = el('force-code-toggle');
+            const searchGroundingToggle = el('search-grounding-toggle');
+            const fileUploadInput = el('file-upload-input');
+            const uploadBtn = el('upload-btn');
+            const chatInput = el('chat-input');
+            const sendBtn = el('send-btn');
+            const sendBtnIcon = el('send-btn-icon');
+            const sendBtnText = el('send-btn-text');
+
+            const rightTabPreview = el('right-tab-preview');
+            const rightTabCode = el('right-tab-code');
+            const rightTab3d = el('right-tab-3d');
+            const rightWorkspacePanel = el('right-workspace-panel');
+            const closePreviewBtn = el('close-preview-btn');
+            const reopenPreviewBtn = el('reopen-preview-btn');
+            const googleServicesBtn = el('google-services-btn');
+            const googleServicesModal = el('google-services-modal');
+            const closeServicesModalBtn = el('close-services-modal-btn');
+            const geminiApiKeyInput = el('gemini-api-key-input');
+            const saveApiKeyBtn = el('save-api-key-btn');
+            const workspaceAuthBadge = el('workspace-auth-badge');
+            const wsFetchDriveBtn = el('ws-fetch-drive-btn');
+            const wsFetchGmailBtn = el('ws-fetch-gmail-btn');
+            const wsFetchCalendarBtn = el('ws-fetch-calendar-btn');
+            const rwdControls = el('rwd-controls');
+            const rwdDesktopBtn = el('rwd-desktop-btn');
+            const rwdMobileBtn = el('rwd-mobile-btn');
+            const currentLangBadge = el('current-lang-badge');
+            const copyCodeBtn = el('copy-code-btn');
+            const downloadCodeBtn = el('download-code-btn');
+            const downloadBtnLabel = el('download-btn-label');
+
+            const panePreview = el('pane-preview');
+            const paneCode = el('pane-code');
+            const pane3d = el('pane-3d');
+            const previewFrame = el('preview-frame');
+            const svgPreviewBox = el('svg-preview-box');
+            const markdownPreviewBox = el('markdown-preview-box');
+            const terminalPreviewBox = el('terminal-preview-box');
+            const terminalLangTag = el('terminal-lang-tag');
+            const terminalStdin = el('terminal-stdin');
+            const terminalOutput = el('terminal-output');
+            const runPreviewBtn = el('run-preview-btn');
+            const runBtnIcon = el('run-btn-icon');
+            const runBtnText = el('run-btn-text');
+            const clearTerminalBtn = el('clear-terminal-btn');
+            const codeDisplay = el('code-display');
+
+            const threeContainer = el('three-container');
+            const threeInfoStats = el('three-info-stats');
+            const threeResetBtn = el('three-reset-btn');
+
+            const syncStatusBadge = el('sync-status-badge');
+            const syncStatusText = el('sync-status-text');
+            const googleLoginBtn = el('google-login-btn');
+            const googleLogoutBtn = el('google-logout-btn');
+            const userProfileBox = el('user-profile-box');
+            const userAvatar = el('user-avatar');
+            const userNameEl = el('user-name');
+            const userEmailEl = el('user-email');
+
+            const toastEl = el('toast');
+            const toastIcon = el('toast-icon');
+            const toastMessage = el('toast-message');
+
+            // State
+            let conversations = [];
+            let activeConversationId = null;
+            let memories = [];
+            let pendingAttachments = [];
+            let currentCode = DEFAULT_HTML;
+            let currentLang = 'html';
+            let isGenerating = false;
+            let isSimulatingRun = false;
+            let toastTimer = null;
+            let cloudSyncReady = false;
+            let cloudHooks = null;
+            let isPreviewOpen = false;
+            let threeRenderer = null;
+            let threeScene = null;
+            let threeCamera = null;
+            let threeControls = null;
+            let threeCurrentObject = null;
+            let threeAnimStarted = false;
+
+            function refreshIcons() {
+                if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                    lucide.createIcons();
+                }
             }
-            currentLocalObjectUrl = URL.createObjectURL(file);
 
-            sourceBadgeLabel.textContent = '已載入本機影片: ';
-            displayVideoId.textContent = file.name;
-            videoTitle.textContent = file.name;
-            videoUrlDisplay.textContent = `檔案大小：${(file.size / (1024 * 1024)).toFixed(2)} MB`;
-
-            videoThumb.classList.add('hidden');
-            playOverlay.classList.add('hidden');
-            videoPlayer.classList.add('hidden');
-            videoPlayer.src = '';
-            localVideoPlayer.src = currentLocalObjectUrl;
-            localVideoPlayer.classList.remove('hidden');
-
-            resetConversionUI();
-            converterPanel.classList.remove('hidden');
-            renderFormats();
-            converterPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            showToast('本機影片已載入！可以直接預覽或轉換格式', 'success');
-        }
-
-        // 點擊上傳區與選取檔案
-        dropZone.addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files && e.target.files[0]) {
-                handleLocalFile(e.target.files[0]);
+            function getApiKey() {
+                return (localStorage.getItem(STORAGE_API_KEY) || '').trim();
             }
-        });
 
-        // 網址輸入框輔助按鈕（清除與範例）
-        urlInput.addEventListener('input', () => {
-            btnClear.classList.toggle('hidden', !urlInput.value);
-        });
-        btnClear.addEventListener('click', () => {
-            urlInput.value = '';
-            btnClear.classList.add('hidden');
-            urlInput.focus();
-        });
-        btnPaste.addEventListener('click', () => {
-            urlInput.value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
-            btnClear.classList.remove('hidden');
-        });
+            function setPreviewOpen(open) {
+                isPreviewOpen = Boolean(open);
+                rightWorkspacePanel.classList.toggle('hidden', !isPreviewOpen);
+                rightWorkspacePanel.classList.toggle('flex', isPreviewOpen);
+                reopenPreviewBtn.classList.toggle('hidden', isPreviewOpen);
+                reopenPreviewBtn.classList.toggle('inline-flex', !isPreviewOpen);
+                if (isPreviewOpen && !pane3d.classList.contains('hidden')) {
+                    setTimeout(resizeThree, 60);
+                }
+            }
 
-        // 下載可播放的真實影片檔案（修正原本純文字檔無法播放的問題）
-        btnDownloadFile.addEventListener('click', async () => {
-            const filename = `youtube_${currentVideoId}_${selectQuality.value}.${selectedFormat.toLowerCase()}`;
+            function showToast(msg, isError) {
+                if (toastTimer) clearTimeout(toastTimer);
+                toastMessage.textContent = String(msg || '');
+                toastIcon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+                toastIcon.className = isError ? 'w-4 h-4 text-rose-400' : 'w-4 h-4 text-emerald-400';
+                toastEl.classList.remove('hidden');
+                refreshIcons();
+                toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+            }
 
-            // 情況 1：若為「直接選擇本機影片」，直接匯出真實的影片檔
-            if (currentSourceType === 'local' && currentLocalFile) {
-                const url = URL.createObjectURL(currentLocalFile);
+            function withCooldown(button, ms, fn) {
+                if (!button || button.dataset.cooling === '1') return;
+                button.dataset.cooling = '1';
+                button.disabled = true;
+                try {
+                    const res = fn();
+                    if (res && typeof res.finally === 'function') {
+                        res.finally(() => setTimeout(() => {
+                            button.dataset.cooling = '0';
+                            button.disabled = false;
+                        }, ms));
+                        return;
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+                setTimeout(() => {
+                    button.dataset.cooling = '0';
+                    button.disabled = false;
+                }, ms);
+            }
+
+            function getFilenameForLang(lang) {
+                const key = String(lang || 'text').toLowerCase();
+                return LANG_EXT_MAP[key] || ('code.' + key.replace(/[^a-z0-9]/g, '') || 'output.txt');
+            }
+
+            function copyTextSafe(text) {
+                const ta = document.createElement('textarea');
+                ta.value = String(text || '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('已複製到剪貼簿');
+                } catch (e) {
+                    showToast('複製失敗', true);
+                } finally {
+                    document.body.removeChild(ta);
+                }
+            }
+
+            function downloadCodeFile(code, lang) {
+                const filename = getFilenameForLang(lang);
+                const blob = new Blob([String(code || '')], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
                 a.download = filename;
@@ -643,262 +597,1329 @@
                 a.click();
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
-                showToast(`已下載真實本機影片：${filename}`, 'success');
-                return;
+                showToast('已下載 ' + filename);
             }
 
-            // 情況 2：若為「YouTube 連結」，因純前端受限 CORS 無法抓取 YT 原始串流
-            // 這裡使用 Canvas + MediaRecorder 即時錄製產生一個「真正可播放的影片檔」
-            const originalHTML = btnDownloadFile.innerHTML;
-            btnDownloadFile.disabled = true;
-            btnDownloadFile.classList.add('opacity-80', 'cursor-wait');
-            btnDownloadFile.innerHTML = `<i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i><span>正在打包可播放影片...</span>`;
-            lucide.createIcons();
-
-            try {
-                const canvas = document.createElement('canvas');
-                canvas.width = 1280;
-                canvas.height = 720;
-                const ctx = canvas.getContext('2d');
-
-                // 繪製影片畫面函式
-                const drawFrame = (progress) => {
-                    // 漸層背景
-                    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-                    grad.addColorStop(0, '#0f172a');
-                    grad.addColorStop(1, '#1e293b');
-                    ctx.fillStyle = grad;
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                    // 標題與資訊
-                    ctx.fillStyle = '#ef4444';
-                    ctx.font = 'bold 48px sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('鄭丞祐yt轉換器', canvas.width / 2, 260);
-
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = '32px monospace';
-                    ctx.fillText(`影片 ID: ${currentVideoId}`, canvas.width / 2, 340);
-
-                    ctx.fillStyle = '#94a3b8';
-                    ctx.font = '26px sans-serif';
-                    ctx.fillText(`格式: ${selectedFormat}  |  畫質: ${selectQuality.value}`, canvas.width / 2, 400);
-
-                    ctx.fillStyle = '#fbbf24';
-                    ctx.font = '20px sans-serif';
-                    ctx.fillText('※ 此為前端展示產生之可播放影片（實際抓取 YT 需搭配後端 yt-dlp + FFmpeg）', canvas.width / 2, 470);
-
-                    // 底部動態進度條
-                    ctx.fillStyle = '#334155';
-                    ctx.fillRect(240, 540, 800, 12);
-                    ctx.fillStyle = '#10b981';
-                    ctx.fillRect(240, 540, 800 * progress, 12);
-                };
-
-                const stream = canvas.captureStream(30);
-                let mimeType = 'video/webm;codecs=vp9';
-                if (!MediaRecorder.isTypeSupported(mimeType)) {
-                    mimeType = 'video/webm';
-                }
-
-                const recorder = new MediaRecorder(stream, { mimeType });
-                const chunks = [];
-                recorder.ondataavailable = (e) => {
-                    if (e.data && e.data.size > 0) chunks.push(e.data);
-                };
-
-                recorder.onstop = () => {
-                    const blob = new Blob(chunks, { type: 'video/webm' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    // 使用 .webm 確保所有瀏覽器與播放器都能直接正常開啟不報錯
-                    const safeFilename = filename.replace(/\.[^/.]+$/, '') + '.webm';
-                    a.download = safeFilename;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    URL.revokeObjectURL(url);
-
-                    btnDownloadFile.disabled = false;
-                    btnDownloadFile.classList.remove('opacity-80', 'cursor-wait');
-                    btnDownloadFile.innerHTML = originalHTML;
-                    lucide.createIcons();
-                    showToast(`已成功下載可播放影片：${safeFilename}`, 'success');
-                };
-
-                recorder.start();
-                const durationMs = 3000;
-                const startTime = performance.now();
-
-                function step(now) {
-                    const elapsed = now - startTime;
-                    const progress = Math.min(elapsed / durationMs, 1);
-                    drawFrame(progress);
-                    if (progress < 1) {
-                        requestAnimationFrame(step);
+            // Safe inline rich text renderer (supports **bold** and `code` without raw innerHTML)
+            function appendRichText(container, line) {
+                const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+                const parts = String(line || '').split(tokenRegex);
+                parts.forEach((part) => {
+                    if (!part) return;
+                    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+                        const strong = document.createElement('strong');
+                        strong.className = 'font-semibold';
+                        strong.textContent = part.slice(2, -2);
+                        container.appendChild(strong);
+                    } else if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+                        const code = document.createElement('code');
+                        code.className = 'px-1 py-0.5 rounded bg-slate-200/80 text-indigo-700 font-mono text-[11px]';
+                        code.textContent = part.slice(1, -1);
+                        container.appendChild(code);
                     } else {
-                        recorder.stop();
+                        container.appendChild(document.createTextNode(part));
+                    }
+                });
+            }
+
+            function renderFormattedText(container, rawText) {
+                const lines = String(rawText || '').split('\n');
+                lines.forEach((line) => {
+                    const trimmed = line.trim();
+                    if (!trimmed) {
+                        const spacer = document.createElement('div');
+                        spacer.className = 'h-1.5';
+                        container.appendChild(spacer);
+                        return;
+                    }
+                    const p = document.createElement('p');
+                    p.className = 'leading-relaxed break-words';
+                    if (/^[-*]\s+/.test(trimmed)) {
+                        p.className = 'leading-relaxed break-words pl-3';
+                        p.appendChild(document.createTextNode('• '));
+                        appendRichText(p, trimmed.replace(/^[-*]\s+/, ''));
+                    } else {
+                        appendRichText(p, line);
+                    }
+                    container.appendChild(p);
+                });
+            }
+
+            // Safely parse Gemini response into clean chat text + extracted code blocks
+            function parseModelResponse(rawText) {
+                const textStr = String(rawText || '');
+                const codeBlocks = [];
+                const fenceRegex = /```(\w+)?\s*([\s\S]*?)```/g;
+                const cleaned = textStr.replace(fenceRegex, (match, lang, code) => {
+                    const cleanCode = String(code || '').trim();
+                    const cleanLang = String(lang || 'text').toLowerCase();
+                    if (cleanCode) {
+                        codeBlocks.push({ lang: cleanLang, code: cleanCode });
+                    }
+                    return '';
+                });
+                return {
+                    text: cleaned.replace(/\n{3,}/g, '\n\n').trim(),
+                    codeBlocks: codeBlocks
+                };
+            }
+
+            // Persistence
+            function saveConversations() {
+                try {
+                    localStorage.setItem(STORAGE_CONV_KEY, JSON.stringify({ conversations, activeConversationId }));
+                } catch (e) {
+                    console.warn('localStorage save failed', e);
+                }
+                if (cloudSyncReady && cloudHooks && cloudHooks.save) {
+                    cloudHooks.save({ conversations, activeConversationId, memories });
+                }
+            }
+
+            function loadConversations() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_CONV_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed.conversations) && parsed.conversations.length > 0) {
+                            conversations = parsed.conversations;
+                            activeConversationId = parsed.activeConversationId || conversations[0].id;
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('localStorage load failed', e);
+                }
+                createNewConversation(false);
+            }
+
+            function saveMemories() {
+                try {
+                    localStorage.setItem(STORAGE_MEM_KEY, JSON.stringify(memories));
+                } catch (e) {
+                    console.warn('memory save failed', e);
+                }
+                if (cloudSyncReady && cloudHooks && cloudHooks.save) {
+                    cloudHooks.save({ conversations, activeConversationId, memories });
+                }
+            }
+
+            function loadMemories() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_MEM_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) {
+                            memories = parsed;
+                        }
+                    }
+                } catch (e) {
+                    memories = [];
+                }
+            }
+
+            function getActiveConversation() {
+                return conversations.find((c) => c.id === activeConversationId) || conversations[0];
+            }
+
+            function createNewConversation(shouldSave) {
+                const id = 'conv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                conversations.unshift({
+                    id: id,
+                    title: '新對話',
+                    updatedAt: Date.now(),
+                    latestCode: DEFAULT_HTML,
+                    latestLang: 'html',
+                    messages: [{ ...WELCOME_MESSAGE, timestamp: Date.now() }]
+                });
+                activeConversationId = id;
+                if (shouldSave) saveConversations();
+                renderAll();
+                showToast('已建立新對話');
+            }
+
+            function deleteConversation(id) {
+                conversations = conversations.filter((c) => c.id !== id);
+                if (conversations.length === 0) {
+                    createNewConversation(true);
+                    return;
+                }
+                if (activeConversationId === id) activeConversationId = conversations[0].id;
+                saveConversations();
+                renderAll();
+                showToast('已刪除對話紀錄');
+            }
+
+            function switchConversation(id) {
+                activeConversationId = id;
+                saveConversations();
+                renderAll();
+            }
+
+            function addMemoryItem(text) {
+                const clean = String(text || '').trim();
+                if (!clean) return;
+                if (memories.includes(clean)) {
+                    showToast('此記憶已存在');
+                    return;
+                }
+                memories.unshift(clean);
+                saveMemories();
+                renderMemoryList();
+                showToast('已加入學習記憶庫');
+            }
+
+            function renderMemoryList() {
+                memoryList.innerHTML = '';
+                if (memories.length === 0) {
+                    const empty = document.createElement('p');
+                    empty.className = 'text-xs text-slate-400 text-center py-6';
+                    empty.textContent = '尚無記憶條目';
+                    memoryList.appendChild(empty);
+                    return;
+                }
+                memories.forEach((mem, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'group flex items-start justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700';
+
+                    const span = document.createElement('span');
+                    span.className = 'flex-1 leading-relaxed break-words';
+                    span.textContent = mem;
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = '刪除記憶';
+                    delBtn.className = 'text-slate-400 hover:text-rose-600 p-0.5 shrink-0';
+                    delBtn.innerHTML = '<i data-lucide="x" class="w-3.5 h-3.5"></i>';
+                    delBtn.addEventListener('click', () => {
+                        memories.splice(idx, 1);
+                        saveMemories();
+                        renderMemoryList();
+                    });
+
+                    card.append(span, delBtn);
+                    memoryList.appendChild(card);
+                });
+                refreshIcons();
+            }
+
+            function renderHistoryList() {
+                historyList.innerHTML = '';
+                conversations.forEach((conv) => {
+                    const isActive = conv.id === activeConversationId;
+                    const row = document.createElement('div');
+                    row.className = 'group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl cursor-pointer text-xs transition-all ' + (
+                        isActive
+                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-medium'
+                            : 'text-slate-600 hover:bg-slate-100 border border-transparent'
+                    );
+
+                    const titleEl = document.createElement('span');
+                    titleEl.className = 'truncate flex-1';
+                    titleEl.textContent = conv.title || '新對話';
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = '刪除對話';
+                    delBtn.className = 'opacity-60 hover:opacity-100 text-slate-400 hover:text-rose-600 p-0.5 shrink-0';
+                    delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
+                    delBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteConversation(conv.id);
+                    });
+
+                    row.append(titleEl, delBtn);
+                    row.addEventListener('click', () => switchConversation(conv.id));
+                    historyList.appendChild(row);
+                });
+                refreshIcons();
+            }
+
+            function buildCollapsibleCodeCard(block) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'mt-2 rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm';
+
+                const header = document.createElement('div');
+                header.className = 'px-3 py-2 bg-slate-100/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2';
+
+                const left = document.createElement('div');
+                left.className = 'flex items-center gap-2';
+                const badge = document.createElement('span');
+                badge.className = 'px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-mono text-[10px] font-semibold uppercase';
+                badge.textContent = block.lang || 'text';
+                const label = document.createElement('span');
+                label.className = 'text-[11px] text-slate-600';
+                label.textContent = getFilenameForLang(block.lang);
+                left.append(badge, label);
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-1';
+
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.className = 'px-2 py-0.5 rounded-lg text-[11px] bg-white hover:bg-slate-50 text-slate-600 border border-slate-200';
+                toggleBtn.textContent = '展開';
+
+                const loadBtn = document.createElement('button');
+                loadBtn.type = 'button';
+                loadBtn.className = 'px-2 py-0.5 rounded-lg text-[11px] bg-indigo-600 hover:bg-indigo-700 text-white font-medium';
+                loadBtn.textContent = '載入預覽';
+                loadBtn.addEventListener('click', () => {
+                    updateOutput(block.code, block.lang);
+                    setPreviewOpen(true);
+                    switchRightTab('preview');
+                    showToast('已載入 ' + String(block.lang || 'text').toUpperCase() + ' 到右側預覽');
+                });
+
+                const copyBtn = document.createElement('button');
+                copyBtn.type = 'button';
+                copyBtn.className = 'px-2 py-0.5 rounded-lg text-[11px] bg-white hover:bg-slate-50 text-slate-600 border border-slate-200';
+                copyBtn.textContent = '複製';
+                copyBtn.addEventListener('click', () => withCooldown(copyBtn, 500, () => copyTextSafe(block.code)));
+
+                const dlBtn = document.createElement('button');
+                dlBtn.type = 'button';
+                dlBtn.className = 'px-2 py-0.5 rounded-lg text-[11px] bg-white hover:bg-slate-50 text-slate-600 border border-slate-200';
+                dlBtn.textContent = '下載';
+                dlBtn.addEventListener('click', () => withCooldown(dlBtn, 600, () => downloadCodeFile(block.code, block.lang)));
+
+                actions.append(toggleBtn, loadBtn, copyBtn, dlBtn);
+                header.append(left, actions);
+
+                const codeBox = document.createElement('pre');
+                codeBox.className = 'hidden p-3 bg-slate-900 text-slate-100 font-mono text-[11px] leading-relaxed overflow-x-auto max-h-64';
+                codeBox.textContent = block.code;
+
+                toggleBtn.addEventListener('click', () => {
+                    const isHidden = codeBox.classList.toggle('hidden');
+                    toggleBtn.textContent = isHidden ? '展開' : '收合';
+                });
+
+                wrapper.append(header, codeBox);
+                return wrapper;
+            }
+
+            function renderMessages() {
+                const conv = getActiveConversation();
+                chatMessages.innerHTML = '';
+                if (!conv) return;
+
+                conv.messages.forEach((msg) => {
+                    const isUser = msg.role === 'user';
+                    const row = document.createElement('div');
+                    row.className = 'flex ' + (isUser ? 'justify-end' : 'justify-start');
+
+                    const bubble = document.createElement('div');
+                    bubble.className = isUser
+                        ? 'max-w-[88%] rounded-2xl rounded-tr-sm bg-indigo-600 text-white px-3.5 py-2.5 text-sm shadow-sm space-y-1.5'
+                        : 'max-w-[92%] rounded-2xl rounded-tl-sm bg-white text-slate-800 border border-slate-200 px-3.5 py-2.5 text-sm shadow-sm space-y-2';
+
+                    if (msg.text) {
+                        const textWrap = document.createElement('div');
+                        renderFormattedText(textWrap, msg.text);
+                        bubble.appendChild(textWrap);
+                    }
+
+                    // Collapsible code cards
+                    if (Array.isArray(msg.codeBlocks) && msg.codeBlocks.length > 0) {
+                        msg.codeBlocks.forEach((block) => bubble.appendChild(buildCollapsibleCodeCard(block)));
+                    }
+
+                    // Google Search Grounding Sources
+                    if (Array.isArray(msg.sources) && msg.sources.length > 0) {
+                        const srcBox = document.createElement('div');
+                        srcBox.className = 'pt-2 border-t border-slate-100 flex flex-wrap gap-1.5';
+                        msg.sources.forEach((src) => {
+                            const link = document.createElement('a');
+                            link.href = src.uri;
+                            link.target = '_blank';
+                            link.rel = 'noopener noreferrer';
+                            link.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] border border-indigo-200/60 transition-all';
+                            link.textContent = src.title || src.uri;
+                            srcBox.appendChild(link);
+                        });
+                        bubble.appendChild(srcBox);
+                    }
+
+                    // Save to memory & TTS actions for model messages
+                    if (!isUser && msg.text) {
+                        const footer = document.createElement('div');
+                        footer.className = 'pt-1 flex items-center justify-end gap-3';
+                        const speakBtn = document.createElement('button');
+                        speakBtn.type = 'button';
+                        speakBtn.className = 'text-[10px] text-slate-400 hover:text-indigo-600 transition-all';
+                        speakBtn.textContent = '朗讀回覆';
+                        speakBtn.addEventListener('click', () => speakText(msg.text));
+                        const memBtn = document.createElement('button');
+                        memBtn.type = 'button';
+                        memBtn.className = 'text-[10px] text-slate-400 hover:text-indigo-600 transition-all';
+                        memBtn.textContent = '存成記憶';
+                        memBtn.addEventListener('click', () => withCooldown(memBtn, 500, () => addMemoryItem(msg.text.slice(0, 120))));
+                        footer.append(speakBtn, memBtn);
+                        bubble.appendChild(footer);
+                    }
+
+                    row.appendChild(bubble);
+                    chatMessages.appendChild(row);
+                });
+
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            function renderAll() {
+                renderHistoryList();
+                renderMessages();
+                const conv = getActiveConversation();
+                if (conv) {
+                    updateOutput(conv.latestCode || DEFAULT_HTML, conv.latestLang || 'html');
+                }
+            }
+
+            // Attachments
+            function renderPendingAttachments() {
+                pendingAttachmentsEl.innerHTML = '';
+                if (pendingAttachments.length === 0) {
+                    pendingAttachmentsEl.classList.add('hidden');
+                    return;
+                }
+                pendingAttachmentsEl.classList.remove('hidden');
+                pendingAttachments.forEach((att, idx) => {
+                    const badge = document.createElement('div');
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] text-slate-700';
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'max-w-[140px] truncate';
+                    nameEl.textContent = att.name;
+
+                    const rmBtn = document.createElement('button');
+                    rmBtn.type = 'button';
+                    rmBtn.className = 'text-slate-400 hover:text-rose-600';
+                    rmBtn.innerHTML = '<i data-lucide="x" class="w-3 h-3"></i>';
+                    rmBtn.addEventListener('click', () => {
+                        pendingAttachments.splice(idx, 1);
+                        renderPendingAttachments();
+                    });
+
+                    badge.append(nameEl, rmBtn);
+                    pendingAttachmentsEl.appendChild(badge);
+                });
+                refreshIcons();
+            }
+
+            async function processUploadedFiles(fileList) {
+                const files = Array.from(fileList || []);
+                for (const file of files) {
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if (file.type.startsWith('image/') || IMAGE_EXTS.includes(ext)) {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            const dataUrl = String(reader.result || '');
+                            const base64 = dataUrl.split(',')[1] || '';
+                            pendingAttachments.push({
+                                kind: 'image',
+                                name: file.name,
+                                mimeType: file.type || 'image/png',
+                                data: base64
+                            });
+                            renderPendingAttachments();
+                            showToast('已附加圖片：' + file.name);
+                        };
+                        reader.readAsDataURL(file);
+                    } else if (MODEL_3D_EXTS.includes(ext)) {
+                        try {
+                            const info = await load3DFileIntoViewer(file);
+                            pendingAttachments.push({
+                                kind: '3d',
+                                name: file.name,
+                                modelInfo: info
+                            });
+                            renderPendingAttachments();
+                            setPreviewOpen(true);
+                            switchRightTab('3d');
+                            showToast('已載入 3D 模型：' + file.name);
+                        } catch (err) {
+                            console.error('3D load error', err);
+                            showToast('3D 模型載入失敗：' + file.name, true);
+                        }
+                    } else {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            pendingAttachments.push({
+                                kind: 'text',
+                                name: file.name,
+                                content: String(reader.result || '').slice(0, 16000)
+                            });
+                            renderPendingAttachments();
+                            showToast('已附加檔案：' + file.name);
+                        };
+                        reader.readAsText(file);
                     }
                 }
-                requestAnimationFrame(step);
-            } catch (err) {
-                btnDownloadFile.disabled = false;
-                btnDownloadFile.classList.remove('opacity-80', 'cursor-wait');
-                btnDownloadFile.innerHTML = originalHTML;
-                lucide.createIcons();
-                showToast('您的瀏覽器不支援直接錄製產生影片', 'error');
-            }
-        });
-        dropZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropZone.classList.add('border-red-500', 'bg-slate-900');
-        });
-        dropZone.addEventListener('dragleave', () => {
-            dropZone.classList.remove('border-red-500', 'bg-slate-900');
-        });
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('border-red-500', 'bg-slate-900');
-            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                handleLocalFile(e.dataTransfer.files[0]);
-            }
-        });
-
-        // 解析影片按鈕
-        btnFetch.addEventListener('click', () => {
-            const url = urlInput.value.trim();
-            if (!url) {
-                showToast('請先輸入 YouTube 影片網址');
-                urlInput.focus();
-                return;
             }
 
-            const videoId = extractYouTubeId(url);
-            if (!videoId) {
-                showToast('網址格式不正確，請確認是否為有效的 YouTube 連結');
-                return;
-            }
+            // Three.js 3D Viewer
+            function initThreeIfNeeded() {
+                if (threeRenderer || typeof THREE === 'undefined') return;
+                const w = threeContainer.clientWidth || 400;
+                const h = threeContainer.clientHeight || 300;
+                threeScene = new THREE.Scene();
+                threeScene.background = new THREE.Color(0xf1f5f9);
+                threeCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+                threeCamera.position.set(4, 3, 5);
 
-            currentSourceType = 'youtube';
-            currentLocalFile = null;
-            currentVideoId = videoId;
-            sourceBadgeLabel.textContent = '已成功解析影片 ID: ';
-            displayVideoId.textContent = videoId;
-            videoTitle.textContent = 'YouTube 影片已準備就緒';
-            videoUrlDisplay.textContent = url;
-            // 載入 YouTube 官方縮圖並重置預覽播放器
-            videoThumb.src = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
-            videoThumb.classList.remove('hidden');
-            playOverlay.classList.remove('hidden');
-            videoPlayer.classList.add('hidden');
-            videoPlayer.src = '';
-            localVideoPlayer.classList.add('hidden');
-            localVideoPlayer.pause();
-            localVideoPlayer.src = '';
+                threeRenderer = new THREE.WebGLRenderer({ antialias: true });
+                threeRenderer.setSize(w, h);
+                threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                threeContainer.appendChild(threeRenderer.domElement);
 
-            // 重置轉檔狀態並顯示面板
-            resetConversionUI();
-            converterPanel.classList.remove('hidden');
-            renderFormats();
-            converterPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            showToast('影片解析成功！點擊縮圖或按鈕即可預覽播放', 'success');
-        });
+                const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.1);
+                threeScene.add(hemi);
+                const dir = new THREE.DirectionalLight(0xffffff, 0.8);
+                dir.position.set(5, 10, 7);
+                threeScene.add(dir);
 
-        // 啟動影片內嵌預覽播放
-        function startPreviewPlayer() {
-            if (!currentVideoId) return;
-            if (currentSourceType === 'local') {
-                localVideoPlayer.play();
-                return;
-            }
-            videoThumb.classList.add('hidden');
-            playOverlay.classList.add('hidden');
-            videoPlayer.src = `https://www.youtube.com/embed/${currentVideoId}?autoplay=1&rel=0`;
-            videoPlayer.classList.remove('hidden');
-        }
+                const grid = new THREE.GridHelper(10, 10, 0xcbd5e1, 0xe2e8f0);
+                threeScene.add(grid);
 
-        previewContainer.addEventListener('click', startPreviewPlayer);
-        btnTogglePreview.addEventListener('click', startPreviewPlayer);
-
-        // 分類標籤切換
-        tabBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                tabBtns.forEach(b => {
-                    b.classList.remove('bg-slate-800', 'text-white', 'shadow');
-                    b.classList.add('text-slate-400');
-                });
-                btn.classList.add('bg-slate-800', 'text-white', 'shadow');
-                btn.classList.remove('text-slate-400');
-                currentCategory = btn.dataset.category;
-                renderFormats();
-            });
-        });
-
-        // 模擬轉檔流程
-        btnConvert.addEventListener('click', () => {
-            if (!currentVideoId) return;
-
-            actionArea.classList.add('hidden');
-            downloadArea.classList.add('hidden');
-            progressArea.classList.remove('hidden');
-
-            let progress = 0;
-            const steps = [
-                { p: 15, status: '正在建立安全連線...', detail: '解析 YouTube 影音軌道資訊', eta: '約 4 秒' },
-                { p: 38, status: '正在下載原始串流 (模擬)...', detail: `擷取 ${selectQuality.value} 畫質資料`, eta: '約 3 秒' },
-                { p: 65, status: `正在轉碼為 .${selectedFormat}...`, detail: '執行 FFmpeg 容器封裝與音畫同步', eta: '約 2 秒' },
-                { p: 90, status: '正在最佳化檔案標頭...', detail: '寫入中繼資料 (Metadata)', eta: '不到 1 秒' },
-                { p: 100, status: '轉檔完成！', detail: '檔案已準備就緒', eta: '0 秒' }
-            ];
-
-            if (conversionTimer) clearInterval(conversionTimer);
-
-            conversionTimer = setInterval(() => {
-                progress += Math.floor(Math.random() * 8) + 4;
-                if (progress > 100) progress = 100;
-
-                progressBar.style.width = `${progress}%`;
-                progressPercent.textContent = `${progress}%`;
-
-                const currentStep = steps.find(s => progress <= s.p) || steps[steps.length - 1];
-                progressStatus.innerHTML = progress < 100 
-                    ? `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-red-500"></i> ${currentStep.status}`
-                    : `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> ${currentStep.status}`;
-                progressDetail.textContent = currentStep.detail;
-                progressEta.textContent = currentStep.eta;
-                lucide.createIcons();
-
-                if (progress === 100) {
-                    clearInterval(conversionTimer);
-                    setTimeout(() => {
-                        progressArea.classList.add('hidden');
-                        downloadArea.classList.remove('hidden');
-                        const filename = `youtube_${currentVideoId}_${selectQuality.value}.${selectedFormat.toLowerCase()}`;
-                        downloadFilename.textContent = `輸出檔名：${filename}`;
-                    }, 500);
+                if (THREE.OrbitControls) {
+                    threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
+                    threeControls.enableDamping = true;
                 }
-            }, 180);
-        });
 
-        // 重置轉檔畫面
-        function resetConversionUI() {
-            if (conversionTimer) clearInterval(conversionTimer);
-            progressArea.classList.add('hidden');
-            downloadArea.classList.add('hidden');
-            actionArea.classList.remove('hidden');
-            progressBar.style.width = '0%';
-            progressPercent.textContent = '0%';
-        }
-
-        btnReset.addEventListener('click', resetConversionUI);
-
-        // 支援按 Enter 鍵直接解析
-        urlInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                btnFetch.click();
+                window.addEventListener('resize', resizeThree);
+                if (!threeAnimStarted) {
+                    threeAnimStarted = true;
+                    const animate = () => {
+                        requestAnimationFrame(animate);
+                        if (threeControls) threeControls.update();
+                        if (threeRenderer && threeScene && threeCamera) {
+                            threeRenderer.render(threeScene, threeCamera);
+                        }
+                    };
+                    animate();
+                }
             }
-        });
+
+            function resizeThree() {
+                if (!threeRenderer || !threeCamera) return;
+                const w = threeContainer.clientWidth;
+                const h = threeContainer.clientHeight;
+                if (w > 0 && h > 0) {
+                    threeCamera.aspect = w / h;
+                    threeCamera.updateProjectionMatrix();
+                    threeRenderer.setSize(w, h);
+                }
+            }
+
+            function load3DFileIntoViewer(file) {
+                return new Promise((resolve, reject) => {
+                    initThreeIfNeeded();
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    const url = URL.createObjectURL(file);
+
+                    const onObjectLoaded = (obj) => {
+                        URL.revokeObjectURL(url);
+                        if (threeCurrentObject) threeScene.remove(threeCurrentObject);
+                        threeCurrentObject = obj;
+
+                        // Normalize & center
+                        const box = new THREE.Box3().setFromObject(obj);
+                        const size = new THREE.Vector3();
+                        const center = new THREE.Vector3();
+                        box.getSize(size);
+                        box.getCenter(center);
+                        const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+                        const scale = 3.0 / maxDim;
+                        obj.scale.setScalar(scale);
+                        obj.position.sub(center.multiplyScalar(scale));
+                        threeScene.add(obj);
+
+                        let vertices = 0;
+                        let triangles = 0;
+                        obj.traverse((child) => {
+                            if (child.isMesh && child.geometry) {
+                                const pos = child.geometry.attributes.position;
+                                if (pos) vertices += pos.count;
+                                if (child.geometry.index) {
+                                    triangles += child.geometry.index.count / 3;
+                                } else if (pos) {
+                                    triangles += pos.count / 3;
+                                }
+                            }
+                        });
+
+                        const info = {
+                            vertices: Math.round(vertices),
+                            triangles: Math.round(triangles),
+                            size: size.x.toFixed(2) + ' × ' + size.y.toFixed(2) + ' × ' + size.z.toFixed(2)
+                        };
+                        threeInfoStats.textContent = file.name + ' ｜ 頂點: ' + info.vertices + ' ｜ 面數: ' + info.triangles + ' ｜ 尺寸: ' + info.size;
+                        resolve(info);
+                    };
+
+                    if (ext === 'obj' && THREE.OBJLoader) {
+                        new THREE.OBJLoader().load(url, onObjectLoaded, undefined, reject);
+                    } else if (ext === 'stl' && THREE.STLLoader) {
+                        new THREE.STLLoader().load(url, (geo) => {
+                            const mat = new THREE.MeshStandardMaterial({ color: 0x6366f1, roughness: 0.4, metalness: 0.2 });
+                            onObjectLoaded(new THREE.Mesh(geo, mat));
+                        }, undefined, reject);
+                    } else if ((ext === 'glb' || ext === 'gltf') && THREE.GLTFLoader) {
+                        new THREE.GLTFLoader().load(url, (gltf) => onObjectLoaded(gltf.scene), undefined, reject);
+                    } else {
+                        URL.revokeObjectURL(url);
+                        reject(new Error('不支援的 3D 格式或載入器未就緒'));
+                    }
+                });
+            }
+
+            // Universal Language Previewer
+            function updateOutput(code, lang) {
+                const cleanLang = String(lang || 'text').toLowerCase();
+                currentCode = String(code || '');
+                currentLang = cleanLang;
+                codeDisplay.textContent = currentCode;
+                currentLangBadge.textContent = cleanLang.toUpperCase();
+                downloadBtnLabel.textContent = '下載 ' + getFilenameForLang(cleanLang);
+
+                const isHtml = cleanLang === 'html' || cleanLang === 'htm';
+                const isSvg = cleanLang === 'svg' || cleanLang === 'xml';
+                const isMd = cleanLang === 'md' || cleanLang === 'markdown';
+
+                rwdControls.classList.toggle('hidden', !isHtml);
+                previewFrame.classList.toggle('hidden', !isHtml);
+                svgPreviewBox.classList.toggle('hidden', !isSvg);
+                markdownPreviewBox.classList.toggle('hidden', !isMd);
+                terminalPreviewBox.classList.toggle('hidden', isHtml || isSvg || isMd);
+
+                if (isHtml) {
+                    previewFrame.srcdoc = currentCode;
+                } else if (isSvg) {
+                    svgPreviewBox.innerHTML = '';
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(currentCode, 'image/svg+xml');
+                    const svgEl = doc.documentElement;
+                    if (svgEl && svgEl.nodeName.toLowerCase() === 'svg') {
+                        svgPreviewBox.appendChild(document.importNode(svgEl, true));
+                    } else {
+                        const pre = document.createElement('pre');
+                        pre.className = 'text-xs font-mono text-slate-700 whitespace-pre-wrap';
+                        pre.textContent = currentCode;
+                        svgPreviewBox.appendChild(pre);
+                    }
+                } else if (isMd) {
+                    renderMarkdownPreview(currentCode);
+                } else {
+                    terminalLangTag.textContent = cleanLang.toUpperCase();
+                    terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-emerald-300 overflow-auto whitespace-pre-wrap break-words';
+                    terminalOutput.textContent = '已載入 ' + cleanLang.toUpperCase() + ' 程式碼，點擊右上角「執行預覽」查看輸出結果。';
+                }
+            }
+
+            function renderMarkdownPreview(md) {
+                markdownPreviewBox.innerHTML = '';
+                const lines = String(md || '').split('\n');
+                let inCode = false;
+                let codeBuf = [];
+                lines.forEach((line) => {
+                    if (line.trim().startsWith('```')) {
+                        if (inCode) {
+                            const pre = document.createElement('pre');
+                            pre.className = 'p-3 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto';
+                            pre.textContent = codeBuf.join('\n');
+                            markdownPreviewBox.appendChild(pre);
+                            codeBuf = [];
+                        }
+                        inCode = !inCode;
+                        return;
+                    }
+                    if (inCode) {
+                        codeBuf.push(line);
+                        return;
+                    }
+                    if (/^###\s+/.test(line)) {
+                        const h = document.createElement('h3');
+                        h.className = 'text-base font-bold text-slate-900 mt-3';
+                        h.textContent = line.replace(/^###\s+/, '');
+                        markdownPreviewBox.appendChild(h);
+                    } else if (/^##\s+/.test(line)) {
+                        const h = document.createElement('h2');
+                        h.className = 'text-lg font-bold text-slate-900 border-b border-slate-200 pb-1 mt-4';
+                        h.textContent = line.replace(/^##\s+/, '');
+                        markdownPreviewBox.appendChild(h);
+                    } else if (/^#\s+/.test(line)) {
+                        const h = document.createElement('h1');
+                        h.className = 'text-2xl font-bold text-slate-900 mt-2';
+                        h.textContent = line.replace(/^#\s+/, '');
+                        markdownPreviewBox.appendChild(h);
+                    } else if (/^[-*]\s+/.test(line)) {
+                        const d = document.createElement('div');
+                        d.className = 'pl-4 text-sm text-slate-700';
+                        d.textContent = '• ' + line.replace(/^[-*]\s+/, '');
+                        markdownPreviewBox.appendChild(d);
+                    } else if (line.trim()) {
+                        const p = document.createElement('p');
+                        p.className = 'text-sm text-slate-700 leading-relaxed';
+                        appendRichText(p, line);
+                        markdownPreviewBox.appendChild(p);
+                    }
+                });
+            }
+
+            async function runUniversalPreview() {
+                if (isSimulatingRun || !currentCode.trim()) return;
+                const lang = (currentLang || 'text').toLowerCase();
+                const stdinVal = terminalStdin.value || '';
+
+                if (lang === 'js' || lang === 'javascript' || lang === 'mjs') {
+                    const logs = [];
+                    const origLog = console.log;
+                    const origWarn = console.warn;
+                    const origErr = console.error;
+                    try {
+                        console.log = (...args) => logs.push(args.map((a) => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '));
+                        console.warn = (...args) => logs.push('[WARN] ' + args.join(' '));
+                        console.error = (...args) => logs.push('[ERROR] ' + args.join(' '));
+                        new Function(currentCode)();
+                        terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-emerald-300 overflow-auto whitespace-pre-wrap break-words';
+                        terminalOutput.textContent = logs.length > 0 ? logs.join('\n') : '✓ 執行完成（無 console 輸出）';
+                    } catch (err) {
+                        terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-rose-400 overflow-auto whitespace-pre-wrap break-words';
+                        terminalOutput.textContent = '執行錯誤：' + err.message;
+                    } finally {
+                        console.log = origLog;
+                        console.warn = origWarn;
+                        console.error = origErr;
+                    }
+                    return;
+                }
+
+                isSimulatingRun = true;
+                runPreviewBtn.disabled = true;
+                runBtnIcon.setAttribute('data-lucide', 'loader-2');
+                runBtnIcon.classList.add('animate-spin-fast');
+                runBtnText.textContent = '執行中...';
+                refreshIcons();
+                terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-slate-300 overflow-auto whitespace-pre-wrap break-words';
+                terminalOutput.textContent = '正在模擬執行 ' + lang.toUpperCase() + ' 程式碼...';
+
+                try {
+                    const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(getApiKey());
+                    const prompt = '請精準模擬以下 ' + lang + ' 程式碼的終端機執行輸出（stdout / 錯誤訊息 / SQL 查詢表格結果）。' +
+                        (stdinVal ? '\n標準輸入 (stdin)：\n' + stdinVal : '') +
+                        '\n\n請只輸出執行結果文字，不要加額外解釋或 markdown 圍欄。\n\n程式碼：\n' + currentCode;
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    const outText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '（無輸出）';
+                    terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-emerald-300 overflow-auto whitespace-pre-wrap break-words';
+                    terminalOutput.textContent = outText.trim();
+                    showToast('模擬執行完成');
+                } catch (err) {
+                    terminalOutput.className = 'flex-1 p-4 font-mono text-xs sm:text-sm leading-relaxed text-rose-400 overflow-auto whitespace-pre-wrap break-words';
+                    terminalOutput.textContent = '模擬執行失敗：' + err.message;
+                    showToast('模擬執行失敗', true);
+                } finally {
+                    isSimulatingRun = false;
+                    runPreviewBtn.disabled = false;
+                    runBtnIcon.setAttribute('data-lucide', 'play');
+                    runBtnIcon.classList.remove('animate-spin-fast');
+                    runBtnText.textContent = '執行預覽';
+                    refreshIcons();
+                }
+            }
+
+            // Tab switching
+            function switchRightTab(tab) {
+                const isPreview = tab === 'preview';
+                const isCode = tab === 'code';
+                const is3d = tab === '3d';
+
+                panePreview.classList.toggle('hidden', !isPreview);
+                paneCode.classList.toggle('hidden', !isCode);
+                pane3d.classList.toggle('hidden', !is3d);
+
+                const activeCls = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/70 transition-all';
+                const idleCls = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition-all';
+                rightTabPreview.className = isPreview ? activeCls : idleCls;
+                rightTabCode.className = isCode ? activeCls : idleCls;
+                rightTab3d.className = is3d ? activeCls : idleCls;
+
+                if (is3d) {
+                    initThreeIfNeeded();
+                    setTimeout(resizeThree, 50);
+                }
+            }
+
+            function setGeneratingState(busy) {
+                isGenerating = busy;
+                sendBtn.disabled = busy;
+                uploadBtn.disabled = busy;
+                document.querySelectorAll('.quick-chip').forEach((btn) => { btn.disabled = busy; });
+                if (busy) {
+                    sendBtnIcon.setAttribute('data-lucide', 'loader-2');
+                    sendBtnIcon.classList.add('animate-spin-fast');
+                    sendBtnText.textContent = '思考中';
+                } else {
+                    sendBtnIcon.setAttribute('data-lucide', 'send');
+                    sendBtnIcon.classList.remove('animate-spin-fast');
+                    sendBtnText.textContent = '發送';
+                }
+                refreshIcons();
+            }
+
+            // Send Message to Gemini API
+            async function sendMessage(overrideText) {
+                if (isGenerating) return;
+                const rawText = typeof overrideText === 'string' ? overrideText : chatInput.value;
+                const text = String(rawText || '').trim();
+                if (!text && pendingAttachments.length === 0) return;
+
+                // Auto-learn command: "記住：..."
+                const memMatch = text.match(/^(?:記住|remember)[:：]\s*(.+)$/i);
+                if (memMatch && memMatch[1]) {
+                    addMemoryItem(memMatch[1]);
+                }
+
+                const conv = getActiveConversation();
+                if (conv.messages.length <= 1 && conv.title === '新對話' && text) {
+                    conv.title = text.slice(0, 18);
+                }
+
+                const attachmentsCopy = [...pendingAttachments];
+                pendingAttachments = [];
+                renderPendingAttachments();
+                chatInput.value = '';
+
+                conv.messages.push({ role: 'user', text: text || '（已上傳附件）', codeBlocks: [], sources: [], timestamp: Date.now() });
+                saveConversations();
+                renderHistoryList();
+                renderMessages();
+
+                setGeneratingState(true);
+                try {
+                    const memoryContext = memories.length > 0
+                        ? '\n\n使用者偏好與記憶：\n' + memories.map((m, i) => (i + 1) + '. ' + m).join('\n')
+                        : '';
+                    const forceMode = forceCodeToggle.checked
+                        ? '\n務必以 Markdown 程式碼區塊（```語言 ... ```）輸出完整可執行程式碼。'
+                        : '\n一般聊天時請簡潔用繁體中文回覆，除非使用者明確要求寫程式才輸出 ```語言 ... ``` 程式碼區塊。';
+
+                    const personaMap = {
+                        omni: '你是「超級全能模式」的 York AI，擅長跨領域整合、清晰拆解問題並直接給出最佳解。',
+                        architect: '你是資深全端系統架構師，特別重視模組化、安全性、可維護性、錯誤處理與效能。',
+                        algo: '你是演算法與資料科學專家，擅長分析時間/空間複雜度、邊界條件與最優化寫法。',
+                        designer: '你是頂尖 UI/UX 設計總監，擅長現代化亮色/暗色排版、RWD 響應式細節與微互動體驗。',
+                        analyst: '你是深度思維分析師，擅長批判性思考、多角度比較利弊並提出具體可執行的行動方案。'
+                    };
+                    const personaPrompt = personaMap[personaSelect ? personaSelect.value : 'omni'] || personaMap.omni;
+                    const deepThinkPrompt = (deepThinkToggle && deepThinkToggle.checked)
+                        ? '\n【深度推理協議】回答前請先在內部進行：1) 需求與隱藏邊界條件分析 2) 規劃最佳解法 3) 自我檢查是否有潛在 bug、安全性問題或語法錯誤，最後輸出精煉且高品質的最終答案。'
+                        : '';
+
+                    const systemInstruction = personaPrompt + '\n你精通 HTML、CSS、JavaScript、Python、C++、Java、Go、Rust、SQL、SVG、Markdown 等所有程式語言，並全程使用繁體中文回覆。' + deepThinkPrompt + forceMode + memoryContext;
+
+                    // Build current user message parts (text + multimodal attachments)
+                    const parts = [];
+                    if (text) parts.push({ text: text });
+                    attachmentsCopy.forEach((att) => {
+                        if (att.kind === 'image' && att.data) {
+                            parts.push({ inlineData: { mimeType: att.mimeType || 'image/png', data: att.data } });
+                        } else if (att.kind === 'text' && att.content) {
+                            parts.push({ text: '\n\n[附加檔案: ' + att.name + ']\n' + att.content });
+                        } else if (att.kind === '3d' && att.modelInfo) {
+                            parts.push({ text: '\n\n[附加 3D 模型: ' + att.name + '] 頂點數: ' + att.modelInfo.vertices + '，面數: ' + att.modelInfo.triangles + '，尺寸: ' + att.modelInfo.size });
+                        }
+                    });
+                    if (parts.length === 0) parts.push({ text: '請檢視我的附件。' });
+
+                    // Build multi-turn conversation history so York AI stays coherent with prior messages
+                    const historyTurns = conv.messages.slice(-11, -1).map((m) => ({
+                        role: m.role === 'user' ? 'user' : 'model',
+                        parts: [{ text: m.text || '（程式碼回覆）' }]
+                    }));
+                    historyTurns.push({ role: 'user', parts: parts });
+
+                    const payload = {
+                        contents: historyTurns,
+                        systemInstruction: { parts: [{ text: systemInstruction }] }
+                    };
+                    if (searchGroundingToggle.checked) {
+                        payload.tools = [{ google_search: {} }];
+                    }
+
+                    const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(getApiKey());
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    const candidate = data?.candidates?.[0];
+                    const modelRaw = candidate?.content?.parts?.[0]?.text || '抱歉，目前無法產生回覆。';
+
+                    const parsed = parseModelResponse(modelRaw);
+                    let sources = [];
+                    const chunks = candidate?.groundingMetadata?.groundingAttributions || [];
+                    if (Array.isArray(chunks)) {
+                        sources = chunks
+                            .map((a) => ({ uri: a?.web?.uri, title: a?.web?.title }))
+                            .filter((s) => s.uri && s.title);
+                    }
+
+                    conv.messages.push({
+                        role: 'model',
+                        text: parsed.text || (parsed.codeBlocks.length > 0 ? '已為您生成程式碼，點擊卡片上的「載入預覽」或展開檢視。' : ''),
+                        codeBlocks: parsed.codeBlocks,
+                        sources: sources,
+                        timestamp: Date.now()
+                    });
+
+                    const replyTextForVoice = parsed.text || (parsed.codeBlocks.length > 0 ? '已為您生成程式碼，您可以點擊卡片載入預覽。' : '');
+                    if (voiceCallToggle && voiceCallToggle.checked && replyTextForVoice) {
+                        speakText(replyTextForVoice, () => {
+                            if (voiceCallToggle.checked && recognition && !isListening) {
+                                startListening();
+                            }
+                        });
+                    }
+
+                    if (parsed.codeBlocks.length > 0) {
+                        const lastBlock = parsed.codeBlocks[parsed.codeBlocks.length - 1];
+                        conv.latestCode = lastBlock.code;
+                        conv.latestLang = lastBlock.lang;
+                        updateOutput(lastBlock.code, lastBlock.lang);
+                        setPreviewOpen(true);
+                        switchRightTab('preview');
+                    }
+
+                    saveConversations();
+                    renderMessages();
+                } catch (err) {
+                    console.error('Gemini API error', err);
+                    conv.messages.push({
+                        role: 'model',
+                        text: '發生錯誤：' + (err && err.message ? err.message : '未知錯誤') + '\n請確認網路連線或點擊右上角「Google 服務」檢查 Gemini API Key。',
+                        codeBlocks: [],
+                        sources: [],
+                        timestamp: Date.now()
+                    });
+                    saveConversations();
+                    renderMessages();
+                    showToast('生成回覆失敗', true);
+                } finally {
+                    setGeneratingState(false);
+                }
+            }
+
+            // Voice Input (STT) & Speech Synthesis (TTS)
+            function speakText(text, onEndCallback) {
+                if (!('speechSynthesis' in window)) {
+                    showToast('此瀏覽器不支援語音朗讀', true);
+                    if (typeof onEndCallback === 'function') onEndCallback();
+                    return;
+                }
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(String(text || '').replace(/[*`#]/g, ''));
+                utter.lang = 'zh-TW';
+                utter.rate = 1.05;
+                utter.onend = () => {
+                    if (typeof onEndCallback === 'function') onEndCallback();
+                };
+                utter.onerror = () => {
+                    if (typeof onEndCallback === 'function') onEndCallback();
+                };
+                window.speechSynthesis.speak(utter);
+                showToast('正在朗讀回覆');
+            }
+
+            let isListening = false;
+            let recognition = null;
+            function startListening() {
+                if (!recognition || isListening) return;
+                try {
+                    isListening = true;
+                    voiceInputIcon.setAttribute('data-lucide', 'mic-off');
+                    voiceInputBtn.classList.add('bg-rose-100', 'text-rose-600', 'border-rose-300');
+                    refreshIcons();
+                    recognition.start();
+                } catch (err) {
+                    isListening = false;
+                }
+            }
+
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRec();
+                recognition.lang = 'zh-TW';
+                recognition.interimResults = false;
+                recognition.onresult = (e) => {
+                    const transcript = e.results?.[0]?.[0]?.transcript || '';
+                    if (transcript) {
+                        if (voiceCallToggle && voiceCallToggle.checked) {
+                            sendMessage(transcript);
+                        } else {
+                            chatInput.value = (chatInput.value ? chatInput.value + ' ' : '') + transcript;
+                            showToast('已辨識語音輸入');
+                        }
+                    }
+                };
+                recognition.onerror = () => showToast('語音辨識失敗或未授權麥克風', true);
+                recognition.onend = () => {
+                    isListening = false;
+                    if (voiceInputIcon) voiceInputIcon.setAttribute('data-lucide', 'mic');
+                    if (voiceInputBtn) voiceInputBtn.classList.remove('bg-rose-100', 'text-rose-600', 'border-rose-300');
+                    refreshIcons();
+                };
+            }
+
+            if (voiceInputBtn) {
+                voiceInputBtn.addEventListener('click', () => {
+                    if (!recognition) {
+                        showToast('此瀏覽器不支援語音辨識', true);
+                        return;
+                    }
+                    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                    if (isListening) {
+                        recognition.stop();
+                        return;
+                    }
+                    startListening();
+                });
+            }
+
+            if (voiceCallToggle) {
+                voiceCallToggle.addEventListener('change', () => {
+                    if (voiceCallToggle.checked) {
+                        showToast('已開啟連續語音對話模式，請直接說話');
+                        startListening();
+                    } else {
+                        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                        if (recognition && isListening) recognition.stop();
+                        showToast('已關閉語音對話模式');
+                    }
+                });
+            }
+
+            sendBtn.addEventListener('click', () => sendMessage());
+            chatInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            document.querySelectorAll('.quick-chip').forEach((chip) => {
+                chip.addEventListener('click', () => sendMessage(chip.getAttribute('data-prompt')));
+            });
+
+            uploadBtn.addEventListener('click', () => fileUploadInput.click());
+            fileUploadInput.addEventListener('change', (e) => {
+                processUploadedFiles(e.target.files);
+                fileUploadInput.value = '';
+            });
+
+            ['dragenter', 'dragover'].forEach((evtName) => {
+                chatDropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropOverlay.classList.remove('hidden');
+                });
+            });
+            ['dragleave', 'drop'].forEach((evtName) => {
+                chatDropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (evtName === 'drop' || !chatDropZone.contains(e.relatedTarget)) {
+                        dropOverlay.classList.add('hidden');
+                    }
+                });
+            });
+            chatDropZone.addEventListener('drop', (e) => {
+                if (e.dataTransfer?.files?.length) processUploadedFiles(e.dataTransfer.files);
+            });
+
+            rightTabPreview.addEventListener('click', () => switchRightTab('preview'));
+            rightTabCode.addEventListener('click', () => switchRightTab('code'));
+            rightTab3d.addEventListener('click', () => switchRightTab('3d'));
+            closePreviewBtn.addEventListener('click', () => setPreviewOpen(false));
+            reopenPreviewBtn.addEventListener('click', () => setPreviewOpen(true));
+
+            googleServicesBtn.addEventListener('click', () => {
+                geminiApiKeyInput.value = getApiKey();
+                googleServicesModal.classList.remove('hidden');
+            });
+            closeServicesModalBtn.addEventListener('click', () => googleServicesModal.classList.add('hidden'));
+            googleServicesModal.addEventListener('click', (e) => {
+                if (e.target === googleServicesModal) googleServicesModal.classList.add('hidden');
+            });
+            saveApiKeyBtn.addEventListener('click', () => {
+                localStorage.setItem(STORAGE_API_KEY, geminiApiKeyInput.value.trim());
+                googleServicesModal.classList.add('hidden');
+                showToast('已儲存 Gemini API 設定');
+            });
+
+            // Google Workspace Fetch Helpers
+            async function fetchWorkspaceData(type, btn) {
+                if (!cloudHooks || !cloudHooks.getWorkspaceToken) {
+                    showToast('請先於 Firebase 環境登入 Google 帳號', true);
+                    return;
+                }
+                const token = cloudHooks.getWorkspaceToken();
+                if (!token) {
+                    showToast('請先點擊右上角「Google 登入」以授權 Workspace', true);
+                    return;
+                }
+                withCooldown(btn, 800, async () => {
+                    try {
+                        let summaryText = '';
+                        const headers = { Authorization: 'Bearer ' + token };
+
+                        if (type === 'drive') {
+                            const res = await fetch('https://www.googleapis.com/drive/v3/files?pageSize=10&fields=files(id,name,mimeType,modifiedTime)', { headers });
+                            if (!res.ok) throw new Error('Drive API HTTP ' + res.status);
+                            const data = await res.json();
+                            const files = data.files || [];
+                            summaryText = files.length
+                                ? '以下是我從 Google 雲端硬碟讀取到的最新檔案：\n' + files.map((f, i) => `${i + 1}. ${f.name} (${f.mimeType})`).join('\n')
+                                : 'Google 雲端硬碟目前沒有可讀取的檔案。';
+                        } else if (type === 'gmail') {
+                            const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=5', { headers });
+                            if (!res.ok) throw new Error('Gmail API HTTP ' + res.status);
+                            const data = await res.json();
+                            const msgs = data.messages || [];
+                            const details = await Promise.all(msgs.map(async (m) => {
+                                const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`, { headers });
+                                const d = await r.json();
+                                const hdrs = d.payload?.headers || [];
+                                const subj = hdrs.find((h) => h.name === 'Subject')?.value || '（無主旨）';
+                                const from = hdrs.find((h) => h.name === 'From')?.value || '';
+                                return `• ${subj} — ${from}`;
+                            }));
+                            summaryText = details.length
+                                ? '以下是我從 Gmail 讀取到的最新信件：\n' + details.join('\n')
+                                : 'Gmail 目前沒有最新信件。';
+                        } else if (type === 'calendar') {
+                            const nowIso = new Date().toISOString();
+                            const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(nowIso)}&maxResults=8&singleEvents=true&orderBy=startTime`, { headers });
+                            if (!res.ok) throw new Error('Calendar API HTTP ' + res.status);
+                            const data = await res.json();
+                            const events = data.items || [];
+                            summaryText = events.length
+                                ? '以下是我從 Google 日曆讀取到的即將到來行程：\n' + events.map((ev, i) => `${i + 1}. ${ev.summary || '（無標題）'} (${ev.start?.dateTime || ev.start?.date || ''})`).join('\n')
+                                : 'Google 日曆近期沒有行程。';
+                        }
+
+                        googleServicesModal.classList.add('hidden');
+                        chatInput.value = summaryText + '\n\n請幫我整理重點。';
+                        chatInput.focus();
+                        showToast('已讀取 Google Workspace 資料，點擊發送即可分析');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('讀取失敗：' + err.message, true);
+                    }
+                });
+            }
+
+            wsFetchDriveBtn.addEventListener('click', () => fetchWorkspaceData('drive', wsFetchDriveBtn));
+            wsFetchGmailBtn.addEventListener('click', () => fetchWorkspaceData('gmail', wsFetchGmailBtn));
+            wsFetchCalendarBtn.addEventListener('click', () => fetchWorkspaceData('calendar', wsFetchCalendarBtn));
+
+            rwdDesktopBtn.addEventListener('click', () => {
+                previewFrame.style.width = '100%';
+                rwdDesktopBtn.className = 'px-2 py-0.5 rounded-md text-[11px] bg-white text-indigo-600 shadow-sm';
+                rwdMobileBtn.className = 'px-2 py-0.5 rounded-md text-[11px] text-slate-500 hover:text-slate-800';
+            });
+            rwdMobileBtn.addEventListener('click', () => {
+                previewFrame.style.width = '390px';
+                rwdMobileBtn.className = 'px-2 py-0.5 rounded-md text-[11px] bg-white text-indigo-600 shadow-sm';
+                rwdDesktopBtn.className = 'px-2 py-0.5 rounded-md text-[11px] text-slate-500 hover:text-slate-800';
+            });
+
+            copyCodeBtn.addEventListener('click', () => withCooldown(copyCodeBtn, 500, () => copyTextSafe(currentCode)));
+            downloadCodeBtn.addEventListener('click', () => withCooldown(downloadCodeBtn, 600, () => downloadCodeFile(currentCode, currentLang)));
+            runPreviewBtn.addEventListener('click', () => withCooldown(runPreviewBtn, 700, runUniversalPreview));
+            clearTerminalBtn.addEventListener('click', () => { terminalOutput.textContent = '終端機已清除。'; });
+
+            threeResetBtn.addEventListener('click', () => {
+                if (threeCamera && threeControls) {
+                    threeCamera.position.set(4, 3, 5);
+                    threeControls.target.set(0, 0, 0);
+                    threeControls.update();
+                }
+            });
+
+            // Cloud Bridge for Firebase Auth + Firestore module
+            window.YorkCloudBridge = {
+                setAuthUser(user, hooks) {
+                    cloudHooks = hooks;
+                    if (user) {
+                        googleLoginBtn.classList.add('hidden');
+                        userProfileBox.classList.remove('hidden');
+                        userAvatar.src = user.photoURL || 'https://placehold.co/32x32/e0e7ff/4f46e5?text=U';
+                        userNameEl.textContent = user.displayName || 'Google 使用者';
+                        userEmailEl.textContent = user.email || '已同步雲端';
+                        syncStatusText.textContent = '已同步雲端';
+                        syncStatusBadge.querySelector('span').className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                        if (workspaceAuthBadge) {
+                            const hasToken = hooks && hooks.getWorkspaceToken && Boolean(hooks.getWorkspaceToken());
+                            workspaceAuthBadge.textContent = hasToken ? '已授權 Workspace' : '需重新登入授權';
+                            workspaceAuthBadge.className = hasToken
+                                ? 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+                        }
+                        cloudSyncReady = true;
+                        showToast('歡迎回來，' + (user.displayName || '使用者'));
+                    } else {
+                        googleLoginBtn.classList.remove('hidden');
+                        userProfileBox.classList.add('hidden');
+                        syncStatusText.textContent = '本機儲存';
+                        syncStatusBadge.querySelector('span').className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+                        if (workspaceAuthBadge) {
+                            workspaceAuthBadge.textContent = '尚未授權';
+                            workspaceAuthBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+                        }
+                        cloudSyncReady = false;
+                    }
+                    refreshIcons();
+                },
+                applyCloudData(data) {
+                    if (!data) return;
+                    if (Array.isArray(data.conversations) && data.conversations.length > 0) {
+                        conversations = data.conversations;
+                        activeConversationId = data.activeConversationId || conversations[0].id;
+                    }
+                    if (Array.isArray(data.memories)) {
+                        memories = data.memories;
+                    }
+                    renderMemoryList();
+                    renderAll();
+                },
+                getLocalSnapshot() {
+                    return { conversations, activeConversationId, memories };
+                },
+                notify(msg, isErr) {
+                    showToast(msg, isErr);
+                }
+            };
+
+            googleLoginBtn.addEventListener('click', () => withCooldown(googleLoginBtn, 800, () => {
+                if (cloudHooks && cloudHooks.signIn) {
+                    cloudHooks.signIn();
+                } else {
+                    showToast('目前環境未提供 Firebase 設定，已使用本機儲存模式', true);
+                }
+            }));
+
+            googleLogoutBtn.addEventListener('click', () => withCooldown(googleLogoutBtn, 600, () => {
+                if (cloudHooks && cloudHooks.signOut) cloudHooks.signOut();
+            }));
+
+            // Boot
+            loadMemories();
+            renderMemoryList();
+            loadConversations();
+            renderAll();
+            setPreviewOpen(false);
+            refreshIcons();
+        })();
+    </script>
+
+    <!-- Firebase Google Authentication & Firestore Cloud Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const bridge = window.YorkCloudBridge;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'york-ai-default';
+
+        try {
+            if (typeof __firebase_config === 'undefined') {
+                throw new Error('No Firebase config');
+            }
+            const firebaseConfig = JSON.parse(__firebase_config);
+            const app = initializeApp(firebaseConfig);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
+            const provider = new GoogleAuthProvider();
+            provider.addScope('https://www.googleapis.com/auth/drive.readonly');
+            provider.addScope('https://www.googleapis.com/auth/gmail.readonly');
+            provider.addScope('https://www.googleapis.com/auth/calendar.readonly');
+            let activeUser = null;
+            let workspaceAccessToken = null;
+
+            const hooks = {
+                getWorkspaceToken() {
+                    return workspaceAccessToken;
+                },
+                async signIn() {
+                    try {
+                        const result = await signInWithPopup(auth, provider);
+                        const credential = GoogleAuthProvider.credentialFromResult(result);
+                        workspaceAccessToken = credential ? credential.accessToken : null;
+                    } catch (err) {
+                        bridge.notify('Google 登入已取消或失敗', true);
+                    }
+                },
+                async signOut() {
+                    try {
+                        workspaceAccessToken = null;
+                        await signOut(auth);
+                        bridge.notify('已登出 Google 帳號');
+                    } catch (err) {
+                        console.error(err);
+                    }
+                },
+                async save(payload) {
+                    if (!activeUser) return;
+                    try {
+                        const ref = doc(db, 'artifacts', appId, 'users', activeUser.uid, 'york_state', 'main');
+                        await setDoc(ref, {
+                            conversationsJson: JSON.stringify(payload.conversations || []),
+                            activeConversationId: payload.activeConversationId || null,
+                            memoriesJson: JSON.stringify(payload.memories || []),
+                            updatedAt: Date.now()
+                        });
+                    } catch (err) {
+                        console.warn('Cloud save failed', err);
+                    }
+                }
+            };
+
+            bridge.setAuthUser(null, hooks);
+
+            onAuthStateChanged(auth, async (user) => {
+                activeUser = user || null;
+                bridge.setAuthUser(activeUser, hooks);
+                if (activeUser) {
+                    try {
+                        const ref = doc(db, 'artifacts', appId, 'users', activeUser.uid, 'york_state', 'main');
+                        const snap = await getDoc(ref);
+                        if (snap.exists()) {
+                            const d = snap.data();
+                            bridge.applyCloudData({
+                                conversations: d.conversationsJson ? JSON.parse(d.conversationsJson) : null,
+                                activeConversationId: d.activeConversationId || null,
+                                memories: d.memoriesJson ? JSON.parse(d.memoriesJson) : null
+                            });
+                            bridge.notify('已從雲端載入對話與記憶庫');
+                        } else {
+                            await hooks.save(bridge.getLocalSnapshot());
+                        }
+                    } catch (err) {
+                        console.warn('Cloud load failed', err);
+                    }
+                }
+            });
+        } catch (err) {
+            console.info('Firebase 未設定，使用本機 localStorage 模式');
+        }
     </script>
 </body>
 </html>
